@@ -23,17 +23,40 @@ section{margin:34px 0 47px}h2{margin:.28em 0;font-size:clamp(21px,3.3vw,33px);le
 .capture-deck figcaption{padding:.75rem 1rem;font-size:.93rem;color:var(--mute)}
 .capture-deck figcaption strong{display:block;color:var(--ink);margin-bottom:.15rem}
 @media(max-width:680px){.capture-deck{grid-template-columns:1fr}}
+/* Hero only: reuse the original in-engine still, not the web demo. */
+.hero{isolation:isolate;overflow:hidden;display:grid;align-items:end;min-height:470px;margin-top:20px;padding:0;border:1px solid var(--line);border-radius:12px;background:#0d191e}
+.hero::after{content:none}
+.hero-media{position:absolute;inset:0 0 0 19%;z-index:-1;margin:0}
+.hero-media img{display:block;width:100%;height:100%;object-fit:cover;object-position:48% 50%}
+.hero-media::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0d191e 0%,#0d191ef2 15%,#0d191e8c 46%,transparent 83%),linear-gradient(0deg,#0d191ef7 0%,#0d191e48 34%,transparent 69%)}
+.hero-copy{position:relative;z-index:1;width:min(100%,690px);padding:clamp(22px,4vw,48px);padding-bottom:46px;word-break:keep-all}
+.hero h1{font-size:clamp(40px,7.3vw,96px);text-shadow:0 2px 24px #070f14}
+.hero h2{line-height:1.27}
+.hero p{max-width:515px;color:#d0dfe0}
+.hero .tag{background:#0b151ccf;border-color:#546b72}
+.hero-media figcaption{position:absolute;z-index:1;right:14px;bottom:14px;background:#0a151ce8;color:#d3e9eb;padding:4px 8px;border:1px solid #53777e;border-radius:4px;font-size:11px}
+@media(max-width:700px){
+  .hero{align-items:start;min-height:0;margin-top:14px}
+  .hero-media{position:relative;inset:auto;z-index:0;aspect-ratio:16/9;background:#101a1e}
+  .hero-media img{object-fit:contain}
+  .hero-media::after{background:linear-gradient(0deg,#0d191e70,transparent 30%)}
+  .hero-media figcaption{right:9px;bottom:8px}
+  .hero-copy{padding:20px 17px 22px}
+}
 </style>
 </head>
 <body>
 <header><span class="kicker">SAERO / GAMEPLAY UI</span><a href="https://github.com/yj9809/Pragmata_2P_Clean">공개 저장소 ↗</a></header>
 <main>
 <div class="hero">
+  <figure class="hero-media"><img src="./weapon-hud.jpg" width="1280" height="738" alt="프래그마타 2P 팀 프로젝트에서 Hugh가 조준과 사격을 하는 실제 플레이 화면" fetchpriority="high"><figcaption>실제 게임 화면 · Hugh 전투 HUD</figcaption></figure>
+  <div class="hero-copy">
   <span class="kicker">CO-OP HUD / UE5 C++</span>
   <h1>Pragmata 2P</h1>
   <h2>같은 퍼즐, 두 플레이어에게 필요한 정보는 다르다.</h2>
   <p>Hugh는 전투 중에 해킹 상황만 빠르게 읽고, Diana는 퍼즐판에서 직접 경로를 고릅니다. 하나의 퍼즐 상태를 역할에 맞는 두 화면으로 연결했습니다.</p>
   <span class="tag">5인 팀 학습 프로젝트</span><span class="tag">윤제영 · UI/HUD 및 퍼즐 경로 처리</span><span class="tag">Unreal Engine 5 · UMG · MVVM</span>
+  </div>
 </div>
 <section aria-labelledby="capture-heading" id="ue-captures">
   <span class="kicker">01 / IN GAME</span>
