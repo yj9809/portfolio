@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="타워 배치가 적의 경로를 바꾸는 과정을 직접 시험하는 C++ ASCII Defense 포트폴리오">
+<title>ASCII DEFENSE — 경로 실험실</title>
+<style>
+:root{color-scheme:dark;--bg:#171818;--black:#090a09;--ink:#f1f1e8;--soft:#adada1;--line:#4b4d46;--accent:#f4d058;--green:#a3dd74;--mono:Consolas,'Courier New',monospace}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif} a{color:var(--accent);text-underline-offset:3px} button{font:inherit;font-size:.875rem;min-height:44px;border:1px solid var(--line);background:#151615;color:var(--ink);padding:6px 11px;cursor:pointer;touch-action:manipulation} button:disabled{color:var(--soft);opacity:.55;cursor:default} button:not(:disabled):hover,button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)} :focus-visible{outline:2px solid var(--accent);outline-offset:3px} .primary{background:var(--accent);color:#14130a;border-color:var(--accent);font-weight:750}.primary:not(:disabled):hover{background:#ffe883;color:#14130a}
+.wrap{max-width:1100px;width:calc(100% - 40px);margin:clamp(16px,5vw,54px) auto 32px}.cabinet{border:1px solid var(--line);background:var(--black)}.titlebar{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#deddd2;color:#151611;padding:6px 13px;font:700 .875rem/1.5 var(--mono)}.sys{white-space:nowrap}.deck{padding:clamp(12px,2.5vw,26px)}.hero{display:flex;align-items:end;justify-content:space-between;gap:22px;border-bottom:1px dashed var(--line);padding-bottom:18px;margin-bottom:16px}.hero h1{font:700 clamp(1.85rem,5.6vw,4.35rem)/.95 var(--mono);letter-spacing:-.075em;margin:0;color:var(--accent)}.hero p{color:var(--soft);margin:0}.hero strong{color:var(--ink)}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(246px,.41fr);gap:22px}.play{min-width:0}.tabbar,.toolbar,.legend{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tabbar{margin-bottom:10px}.screen{border:1px solid var(--line);background:#090a09}.screen svg{display:block;width:100%;height:auto;touch-action:manipulation}.legend{font-size:.875rem;color:var(--soft);gap:8px 13px;margin:8px 0 11px}.legend code{font-weight:700;color:#f08478}.legend code.old{color:#f08478}.legend code.changed{color:var(--green)}.legend code.t{color:var(--accent)}.legend code.goal{color:var(--ink)}
+.right{border-left:1px dashed var(--line);padding-left:20px;min-width:0}.right h2{font-size:1.1rem;margin:0 0 5px}.right p{margin:0;color:var(--soft)}.readout{list-style:none;padding:8px 0;margin:10px 0;border-block:1px dashed var(--line);font-size:.875rem}.readout li{display:flex;justify-content:space-between;gap:10px}.readout strong{font-family:var(--mono);color:var(--accent)}.log{font:normal .875rem/1.5 var(--mono);min-height:90px;overflow-wrap:anywhere;color:var(--soft)}.log .last{color:var(--green)}.log div+div{margin-top:4px}.notes{border-top:1px dashed var(--line);margin:18px 0 0;padding-top:12px}.notes summary{cursor:pointer;font-weight:700}.notes p{color:var(--soft);margin:.7em 0}.footer{margin:12px 0 0;color:var(--soft);font-size:.875rem}.footer a{display:inline-block;margin:0 12px 4px 0}
+@media(max-width:760px){.wrap{width:calc(100% - 20px)}.hero{display:block;padding-bottom:12px;margin-bottom:12px}.hero p{margin-top:8px}.lab{grid-template-columns:1fr;gap:14px}.right{border-left:0;border-top:1px dashed var(--line);padding:12px 0 0}.log{min-height:48px}}
+</style>
+</head>
+<body><main class="wrap">
+<div class="cabinet">
+<div class="titlebar"><span>ASCIIDefense.exe</span><span class="sys">C++ · Win32</span></div>
+<div class="deck">
+<header class="hero"><h1>ASCII DEFENSE</h1><p>타워를 놓아도 <strong>막힌 길을 쓰던 적만</strong> 돌아갑니다.</p></header>
+<section class="lab" aria-label="타워 배치 데모">
+ <div class="play">
+  <div class="tabbar" aria-label="맵 선택"><button id="detour" aria-pressed="true">우회 가능한 맵</button><button id="gate" aria-pressed="false">통로가 하나인 맵</button></div>
+  <div class="screen"><svg id="board" viewBox="0 0 500 300" role="img" aria-label="타워를 배치할 수 있는 ASCII 맵"></svg></div>
+  <div class="legend"><span><code class="old">E</code> 기존 경로</span><span><code class="changed">E</code> 우회하는 적</span><span><code class="t">#T#</code> 타워</span><span><code class="goal">G</code> 목표</span></div>
+  <div class="toolbar"><button class="primary" id="place">추천 칸에 타워 놓기</button><button id="run">이동 다시 보기</button><button id="reset">초기화</button></div>
+ </div>
+ <aside class="right">
+  <h2 id="scenarioTitle">경로 상태</h2><p id="instructions">표시된 칸에 타워를 놓고, 어느 적이 길을 바꾸는지 보세요.</p>
+  <ul class="readout"><li>영향받은 적 <strong id="affected">0</strong></li><li>재탐색 대기 <strong id="pending">0</strong></li><li>재탐색 완료 <strong id="done">0</strong></li><li>목표 도착 <strong id="arrived">0 / 8</strong></li></ul>
+  <div id="log" class="log" role="status" aria-live="polite"></div>
+ </aside>
+</section>
+<details class="notes"><summary>타워를 놓으면 코드에서 일어나는 일</summary><p>먼저 임시 맵에 3×3 타워를 놓고 스폰과 목표 사이에 길이 남는지 확인합니다. 배치할 수 있다면 남은 경로가 타워와 겹치는 적만 큐에 넣고, 한 틱에 최대 다섯 마리의 경로를 A*로 다시 계산합니다.</p></details>
+<footer class="footer"><a href="https://github.com/yj9809/ASCIIDefense/blob/1e89771d2f78a14057a127b60f5e9b74b28c4979/ASCIIDefense/Level/GameLevel.cpp#L358-L472" target="_blank" rel="noopener">배치·경로 큐 코드</a><a href="https://github.com/yj9809/ASCIIDefense/blob/1e89771d2f78a14057a127b60f5e9b74b28c4979/Engine/Component/Agent/Navigation.cpp" target="_blank" rel="noopener">A* 코드</a><a href="https://github.com/yj9809/ASCIIDefense/releases" target="_blank" rel="noopener">원본 Windows 게임</a><br>원본의 문자와 경로 규칙을 가져온 웹 데모입니다. 공격·웨이브·적끼리의 충돌은 생략했습니다.</footer>
+</div></div>
+</main>
+<script>
+"use strict";
+const W=25,H=15,C=20, TARGET=[22,7], SPAWN=[2,7], REC=[12,7];
+const SVG="http://www.w3.org/2000/svg", dirs=[[0,-1],[-1,0],[1,0],[0,1],[1,-1],[-1,-1],[1,1],[-1,1]];
+const same=(a,b)=>a[0]===b[0]&&a[1]===b[1], key=([x,y])=>y*W+x, inArea=(p,t)=>Math.abs(p[0]-t[0])<=1&&Math.abs(p[1]-t[1])<=1;
+function field(mode){return Array.from({length:H},(_,y)=>Array.from({length:W},(_,x)=>x===0||y===0||x===W-1||y===H-1||(mode==="gate"&&x===12&&(y<6||y>8))?1:0));}
+function path(grid, start, goal){
+ const valid=(x,y)=>grid[y]?.[x]===0;
+ if(!valid(...start)||!valid(...goal))return null;
+ const h=(x,y)=>{const dx=Math.abs(x-goal[0]),dy=Math.abs(y-goal[1]);return Math.max(dx,dy)+(Math.SQRT2-1)*Math.min(dx,dy);};
+ const g=new Map([[key(start),0]]), parent=new Map(), open=[{p:start,g:0,f:h(...start)}];
+ while(open.length){open.sort((a,b)=>b.f-a.f||b.g-a.g);const n=open.pop(),[x,y]=n.p,k=key(n.p);
+ if(n.g!==g.get(k))continue;
+ if(same(n.p,goal)){const out=[n.p];for(let cur=k;parent.has(cur);){const p=parent.get(cur);out.push(p);cur=key(p);}return out.reverse();}
+ for(const [dx,dy] of dirs){const a=x+dx,b=y+dy;if(!valid(a,b)||(dx&&dy&&(!valid(x+dx,y)||!valid(x,y+dy))))continue;const p=[a,b],id=key(p),val=n.g+(dx&&dy?Math.SQRT2:1);if(val>=(g.get(id)??Infinity))continue;g.set(id,val);parent.set(id,n.p);open.push({p,g:val,f:val+h(a,b)});}
+ }return null;
+}
+function initial(mode){
+ const grid=field(mode);
+ const seeds=mode==="gate"?[[3,7],[5,7],[7,7]]:[[3,6],[5,6],[4,7],[6,7],[3,8],[6,8],[3,3],[5,11]];
+ const enemies=seeds.map((p,i)=>{const goal=mode==="gate"?TARGET:[22,p[1]];return{p,goal,path:path(grid,p,goal),i};});
+ return {mode,grid,enemies,queue:[],affected:0,done:0,tower:null,ticks:0,rejected:null};
+}
+function placement(state,c){
+ if(state.tower)return {ok:false,why:"이 실험에서는 한 번만 배치해요. 다시 해보려면 초기화하세요."};
+ const cand=state.grid.map(r=>r.slice());
+ for(let y=c[1]-1;y<=c[1]+1;y++)for(let x=c[0]-1;x<=c[0]+1;x++){
+  const p=[x,y];
+  if(cand[y]?.[x]!==0||same(p,SPAWN)||same(p,TARGET)||state.enemies.some(e=>same(e.p,p)||same(e.goal,p)))return {ok:false,why:"벽·적·스폰·목표와 겹치지 않는 3×3 빈 공간이 필요해요."};
+  cand[y][x]=2;
+ }
+ const routes=state.mode==="gate"?[[SPAWN,TARGET]]:[6,7,8,3,11].map(y=>[[2,y],[22,y]]);
+ if(!routes.every(([s,g])=>path(cand,s,g)))return {ok:false,why:"스폰에서 목표까지 가는 길이 끊겨 배치를 거절했어요."};
+ state.grid=cand;state.tower=c;state.rejected=null;
+ state.queue=state.enemies.filter(e=>e.path?.some(p=>inArea(p,c)));state.affected=state.queue.length;
+ return {ok:true};
+}
+function processTick(state){
+ const batch=state.queue.splice(0,5);if(!batch.length)return 0;state.ticks++;
+ for(const e of batch){const next=path(state.grid,e.p,e.goal);if(next){e.old=e.path;e.path=next;}state.done++;}
+ return batch.length;
+}
+if(typeof module!=="undefined")module.exports={path,initial,placement,processTick,REC};
+if(typeof document!=="undefined"){
+const $=id=>document.getElementById(id), board=$("board");
+let state, hover=null, timer=null, progress=0, logs=[], enemiesOnBoard=[], autoTimers=[];
+const center=([x,y])=>[x*C+C/2,y*C+C/2];
+function el(tag, attrs={},txt){const x=document.createElementNS(SVG,tag);for(const [k,v] of Object.entries(attrs))x.setAttribute(k,v);if(txt)x.textContent=txt;board.append(x);return x;}
+function poly(p,color,old=false){if(!p?.length)return;el("polyline",{points:p.map(center).map(p=>p.join(",")).join(" "),fill:"none",stroke:color,"stroke-opacity":old?.40:.83,"stroke-width":old?1.25:2.4,"stroke-dasharray":old?"3 4":"","stroke-linejoin":"round"});}
+function mark(p,t,fill){const [x,y]=center(p);el("text",{x,y:y+4,fill,"text-anchor":"middle","font-size":13,"font-family":"monospace","font-weight":"bold"},t);}
+function draw(){
+ board.replaceChildren();el("rect",{width:500,height:300,fill:"#090a09"});
+ let mesh="";for(let x=0;x<=W;x++)mesh+="M"+(x*C)+" 0V300";for(let y=0;y<=H;y++)mesh+="M0 "+(y*C)+"H500";el("path",{d:mesh,stroke:"#242620","stroke-width":.48});
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const v=state.grid[y][x];if(v===1)mark([x,y],"#","#72746a");if(v===2)mark([x,y],same([x,y],state.tower)?"T":"#","#f4d058");}
+ for(const e of state.enemies){if(e.old)poly(e.old,"#8eab94",true);else poly(e.path,"#8eab94",true);}
+ for(const e of state.enemies)if(e.old)poly(e.path,"#bdf975");
+ const highlight=state.tower?null:(hover??state.rejected??REC);if(highlight){el("rect",{x:(highlight[0]-1)*C+1,y:(highlight[1]-1)*C+1,width:58,height:58,rx:3,fill:"none",stroke:state.rejected&&same(highlight,state.rejected)?"#fa937b":"#f9cc79","stroke-width":2,"stroke-dasharray":"5 3"});}
+ mark(SPAWN,"S","#a8aaa0");for(const g of new Map(state.enemies.map(e=>[key(e.goal),e.goal])).values())mark(g,"G","#f1f1e8");
+
+ enemiesOnBoard=state.enemies.map(e=>{
+  const isNew=!!e.old;
+  return el("text",{y:5.5,fill:isNew?"#a3dd74":"#f08478",stroke:"#090a09","stroke-width":2.8,"paint-order":"stroke","text-anchor":"middle","font-size":17,"font-family":"monospace","font-weight":"bold","data-enemy":e.i,"data-rerouted":String(isNew)},"E");
+ });updateActors();
+}
+function updateActors(){
+ let arrived=0;
+ for(const [index,e] of state.enemies.entries()){
+  const p=e.path??[e.p], offset=e.i%2===0?0:.68, dist=Math.max(0,progress-offset), i=Math.min(p.length-1,Math.floor(dist));
+  const done=progress>=p.length-1+offset;
+  if(done)arrived++;
+  const a=center(p[i]),b=center(p[Math.min(i+1,p.length-1)]),t=dist%1;
+  enemiesOnBoard[index]?.setAttribute("visibility",done?"hidden":"visible");
+  enemiesOnBoard[index]?.setAttribute("data-arrived",String(done));
+  enemiesOnBoard[index]?.setAttribute("transform","translate("+(a[0]+(b[0]-a[0])*t)+" "+(a[1]+(b[1]-a[1])*t)+")");
+ }
+ $("arrived").textContent=arrived+" / "+state.enemies.length;
+}
+function halt(){if(timer!==null)cancelAnimationFrame(timer);timer=null;for(const job of autoTimers)clearTimeout(job);autoTimers=[];}
+
+function log(s){logs.push(s);paint();}
+function paint(){draw();for(const k of ["affected","done"])$(k).textContent=state[k];$("pending").textContent=state.queue.length;$("run").disabled=!state.tower||state.queue.length>0||timer!==null;$("place").disabled=!!state.tower;const rows=logs.slice(-4).map((s,i,a)=>{const d=document.createElement("div");if(i===a.length-1)d.className="last";d.textContent="› "+s;return d;});$("log").replaceChildren(...rows);}
+function reset(mode=state?.mode??"detour"){halt();progress=0;hover=null;state=initial(mode);logs=[];$("detour").setAttribute("aria-pressed",mode==="detour");$("gate").setAttribute("aria-pressed",mode==="gate");$("scenarioTitle").textContent=mode==="detour"?"경로 상태":"배치 가능 여부";$("instructions").textContent=mode==="detour"?"표시된 칸에 타워를 놓아보세요. 연두색 E는 새 길로, 붉은 E는 원래 길로 갑니다.":"노란 칸에 타워를 놓으면 유일한 통로가 닫혀요. 배치가 거절되고 기존 길은 유지됩니다.";log(mode==="detour"?"적 8명 대기 중. 타워를 놓아보세요.":"스폰에서 목표까지 이어지는 통로가 하나예요.");}
+function install(c){
+ const r=placement(state,c);hover=null;
+ if(!r.ok){state.rejected=c;log(r.why);return;}
+ halt();progress=0;
+ log(state.affected?"배치 성공. 적 "+state.affected+"명만 경로 재탐색 큐에 추가.":"배치 성공. 이 칸을 지나던 적이 없어요.");
+ if(!state.queue.length){run();return;}
+ function advance(){
+  if(state.queue.length)tick();
+  if(state.queue.length)autoTimers.push(setTimeout(advance,400));else run();
+ }
+ autoTimers.push(setTimeout(advance,210));
+}
+function tick(){const n=processTick(state);if(n)log(state.ticks+"틱: "+n+"건 처리. 남은 대기 "+state.queue.length+"건.");}
+function run(){
+ if(timer!==null||state.queue.length||!state.tower)return;
+ const end=Math.max(...state.enemies.map(e=>Math.max(0,(e.path?.length??1)-1)+(e.i%2===0?0:.68))),t0=performance.now();
+ const stopMessage="모든 적이 목표(G)에 도착했어요.";
+ progress=0;log("연두색 E는 새 길로, 붉은 E는 기존 길로 이동해요.");
+ if(matchMedia("(prefers-reduced-motion: reduce)").matches){progress=end;log(stopMessage);return;}
+ function frame(now){
+  progress=Math.min(end,(now-t0)/270);updateActors();
+  if(progress>=end){timer=null;log(stopMessage);}
+  else timer=requestAnimationFrame(frame);
+ }
+ timer=requestAnimationFrame(frame);$("run").disabled=true;
+}
+function coords(event){const b=board.getBoundingClientRect();return [Math.floor((event.clientX-b.left)*W/b.width),Math.floor((event.clientY-b.top)*H/b.height)];}
+board.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse"||state.tower||timer)return;hover=coords(e);draw();});board.addEventListener("pointerleave",()=>{hover=null;draw();});board.addEventListener("click",e=>install(coords(e)));
+$("place").onclick=()=>install(REC);$("run").onclick=run;$("reset").onclick=()=>reset();$("detour").onclick=()=>reset("detour");$("gate").onclick=()=>reset("gate");reset();
+}
+</script></body></html>
