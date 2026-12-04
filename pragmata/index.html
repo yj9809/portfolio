@@ -16,6 +16,13 @@ section{margin:34px 0 47px}h2{margin:.28em 0;font-size:clamp(21px,3.3vw,33px);le
 .diana-inner{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,.6fr);gap:15px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;position:relative;align-self:start}.cell{aspect-ratio:1;border:1px solid #3b535a;background:#0d181c;min-width:0;padding:0;font:700 clamp(13px,2vw,20px) var(--mono);touch-action:manipulation}.cell:not(.wall):hover{border-color:var(--cyan)}.cell.wall{background:repeating-linear-gradient(130deg,#152225 0 3px,#0e191b 3px 8px);border-color:#2a3b40;color:#6b8186;cursor:default}.cell.bonus{color:var(--blue);border-color:#608dc3}.cell.goal{color:var(--amber);border-color:#976a36}.cell.path{background:#234746;border-color:#59918d;color:var(--ink)}.cell.current{background:var(--cyan);border-color:var(--cyan);color:#071c1a;box-shadow:0 0 14px #96f6ee40}.cell.current::after{content:"";display:block;height:3px;width:37%;margin:3px auto 0;background:#163d39}.diana aside p{margin:2px 0 7px}.legend{font-size:12px;color:var(--mute);display:flex;flex-wrap:wrap;gap:6px 12px;margin:9px 0}.legend b{color:var(--blue)}.dpad{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:10px;max-width:180px}.keybtn{padding:2px 5px;min-width:0;min-height:37px;font-size:17px}.up{grid-column:2}.left{grid-column:1;grid-row:2}.down{grid-column:2;grid-row:2}.right{grid-column:3;grid-row:2}
 .status{margin:11px 0 0;border-left:3px solid var(--cyan);padding:7px 11px;background:#152527;color:var(--ink);min-height:43px;font-size:14px}.hint{margin:8px 0 0;color:var(--mute);font-size:13px}.notes{border-top:1px solid var(--line);padding-top:22px}.notes-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}.note{border-top:2px solid #568681;background:#111c20;padding:12px 14px}.note h3{margin:0;font-size:17px}.note p{margin:.4em 0;color:var(--mute);font-size:14px}footer{border-top:1px solid var(--line);padding:18px 0 35px;color:var(--mute);font-size:13px}
 @media(max-width:810px){.board-wrap{grid-template-columns:1fr}.hugh-display{min-height:165px}.notes-grid{grid-template-columns:1fr}.hero{padding:45px 0 28px}.cell{font-size:clamp(13px,4vw,20px)}.diana-inner{grid-template-columns:minmax(0,1fr) minmax(104px,.58fr)}}@media(max-width:390px){header,main,footer{width:calc(100% - 22px)}.channel{padding:11px}.diana-inner{gap:8px}.grid{gap:3px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+.capture-deck{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:1rem;align-items:start}
+.capture-deck figure{margin:0;min-width:0;background:#101a1e;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.capture-deck video{display:block;width:100%;aspect-ratio:16/10;object-fit:contain;background:#070c10}
+.capture-deck figcaption{padding:.75rem 1rem;font-size:.93rem;color:var(--mute)}
+.capture-deck figcaption strong{display:block;color:var(--ink);margin-bottom:.15rem}
+@media(max-width:680px){.capture-deck{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -28,8 +35,17 @@ section{margin:34px 0 47px}h2{margin:.28em 0;font-size:clamp(21px,3.3vw,33px);le
   <p>Hugh는 전투 중에 해킹 상황만 빠르게 읽고, Diana는 퍼즐판에서 직접 경로를 고릅니다. 하나의 퍼즐 상태를 역할에 맞는 두 화면으로 연결했습니다.</p>
   <span class="tag">5인 팀 학습 프로젝트</span><span class="tag">윤제영 · UI/HUD 및 퍼즐 경로 처리</span><span class="tag">Unreal Engine 5 · UMG · MVVM</span>
 </div>
+<section aria-labelledby="capture-heading" id="ue-captures">
+  <span class="kicker">01 / IN GAME</span>
+  <h2 id="capture-heading">언리얼에서 직접 캡처한 HUD</h2>
+  <p class="intro">Hugh의 전투 화면과 Diana의 해킹 화면을 테스트 맵에서 각각 녹화했습니다. 아래 영상은 팀 프로젝트의 실제 실행 화면이며, 제가 맡은 범위는 UI/HUD와 게임 상태 연결입니다.</p>
+  <div class="capture-deck">
+    <figure><video controls muted playsinline preload="none" poster="./weapon-hud.jpg" aria-label="실제 게임 화면: Hugh의 전투 HUD"><source src="./weapon-hud.mp4" type="video/mp4"><a href="./weapon-hud.mp4">Hugh 전투 HUD 영상 열기</a></video><figcaption><strong>Hugh · 전투 HUD</strong>캐릭터가 조준하고 사격하는 동안 체력과 무기 상태를 표시합니다.</figcaption></figure>
+    <figure><video controls muted playsinline preload="none" poster="./hacking-ui.jpg" aria-label="실제 게임 화면: Diana의 해킹 퍼즐 UI"><source src="./hacking-ui.mp4" type="video/mp4"><a href="./hacking-ui.mp4">Diana 해킹 퍼즐 영상 열기</a></video><figcaption><strong>Diana · 해킹 퍼즐 UI</strong>경로 선택에 따라 예상 피해가 바뀌고, 목표에 도달하면 완료 표시가 뜹니다.</figcaption></figure>
+  </div>
+</section>
 <section aria-labelledby="demo-heading">
-  <span class="kicker">01 / LIVE CONSOLE</span>
+  <span class="kicker">02 / WEB DEMO</span>
   <h2 id="demo-heading">Diana가 움직이면, Hugh의 HUD도 바뀝니다</h2>
   <p class="intro">시작점 바로 오른쪽의 파란 노드를 밟고, 다시 왼쪽으로 돌아가 보세요. 두 화면의 예상 피해가 <strong>10 → 20 → 10</strong>으로 바뀝니다.</p>
   <div class="controls"><button class="control primary" id="demo">10 → 20 → 10 시연</button><button class="control" id="reset">처음으로</button></div>
@@ -62,7 +78,7 @@ section{margin:34px 0 47px}h2{margin:.28em 0;font-size:clamp(21px,3.3vw,33px);le
   <p class="hint">인접한 칸을 누르거나 방향 버튼을 사용하세요. 키보드 방향키는 퍼즐 영역에 초점이 있을 때 동작합니다. 예시는 브라우저에서 다시 만든 퍼즐판이며, 실시간 멀티플레이나 실제 피해 적용을 실행하지 않습니다.</p>
 </section>
 <section class="notes" aria-labelledby="work-heading">
-  <span class="kicker">02 / IMPLEMENTATION</span>
+  <span class="kicker">03 / IMPLEMENTATION</span>
   <h2 id="work-heading">경로가 바뀌면 두 화면에 필요한 값도 바뀝니다</h2>
   <div class="notes-grid">
     <article class="note"><h3>한 칸씩 되돌리기</h3><p>바로 직전 칸으로만 돌아갈 수 있습니다. 경로에서 파란 노드를 빼면 보너스 개수도 줄어 예상 피해가 다시 계산됩니다.</p><a href="https://github.com/yj9809/Pragmata_2P_Clean/blob/f09d0e83a4da3003521a800fb00cacc49f4e4f68/Source/Pragmata_2P/Puzzle/EnemyHackingPuzzleComponent.cpp#L314-L375">경로 갱신 코드 ↗</a></article>
@@ -71,7 +87,7 @@ section{margin:34px 0 47px}h2{margin:.28em 0;font-size:clamp(21px,3.3vw,33px);le
   </div>
 </section>
 </main>
-<footer>윤제영 · 비공식 2인 협동 학습 프로젝트. Capcom과 관련이 없으며 원작의 이미지·모델을 사용하지 않은 웹 재현입니다.</footer>
+<footer>윤제영 · 비공식 2인 협동 학습 프로젝트. Capcom과 관련 없는 프로젝트입니다. 영상은 팀 프로젝트에서 촬영했으며, 퍼즐 체험은 브라우저에서 별도로 재현했습니다.</footer>
 <script>
 "use strict";
 const BOARD=["tile","wall","bonus","goal","tile","tile","tile","tile","tile","bonus","wall","tile","start","bonus","tile","tile"];
