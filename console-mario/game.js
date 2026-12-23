@@ -26,7 +26,7 @@ function cp(s,dt,keys){
   }
   if(s.mode==='ride'){
     if(s.y>13){s.fail=true;return;}
-    if(s.step>=2 && s.x>=28.6 && s.on){s.step=3;s.won=true;}
+    if(s.x>=28.6 && s.on){s.won=true;if(s.step>=2)s.step=3;}
   }
   s.cam=clamp(Math.max(s.cam,s.x-VIEW/2),0,WORLD-VIEW);
   if(s.mode==='camera'){
@@ -64,7 +64,10 @@ function reset(mode=s.mode,auto=false){
   tabs.forEach((t,j)=>{t.setAttribute('aria-selected',String(i===j));t.tabIndex=i===j?0:-1;});
   $('scene').setAttribute('aria-labelledby',tabs[i].id);
   canvas.setAttribute('aria-label',i?'문자로 그린 카메라 체험. 화면 가운데 점선과 위치 눈금이 있습니다.':'문자로 그린 발판 체험. M 캐릭터와 노란 발판, 오른쪽 도착 깃발이 있습니다.');
-  $('stage-name').textContent=i?'CAMERA TEST':'WORLD 1-3';
+  $('stage-name').textContent=i?'CAMERA':'PLATFORM';
+  $('lab-heading').textContent=i?'오른쪽으로만 따라가는 카메라':'직접 타 보는 움직이는 발판';
+  $('second-label').textContent=i?'카메라 X':'발판 X';
+  $('third-label').textContent=i?'화면 안의 캐릭터 X':'입력 없이 이동한 거리';
   $('scene-caption').textContent=i?'M 캐릭터 · 점선 화면 가운데 · CAM 화면의 시작 위치':'M 캐릭터 · = 움직이는 발판 · G 도착';
   Array.from($('steps').children).forEach((li,j)=>{li.textContent=readouts[mode][j];});
   draw();writeState();
@@ -105,8 +108,12 @@ function draw(){
 function writeState(){
   const standing=s.mode==='ride'&&s.on&&overlap(s.x,PW,s.px,s.px+5.8);
   $('stat').textContent='CAM '+String(Math.floor(s.cam)).padStart(2,'0');
-  $('scene-mode').textContent=s.fail?'RETRY':s.won?'CLEAR':s.auto?'DEMO':!started?'READY':standing?'ON PLATFORM':'PLAY';
-  const label=s.fail?'아래로 떨어졌어요. 다시 시작하거나 시범을 볼 수 있어요.':notes[s.mode][s.step];
+  $('scene-mode').textContent=s.fail?'RETRY':s.won?'CLEAR':s.auto?'DEMO':s.step===3&&!started?'END':!started?'READY':standing?'ON PLATFORM':'PLAY';
+  const metric=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text;};
+  metric('world-x',s.x.toFixed(2));
+  metric('second-value',(s.mode==='ride'?s.px:s.cam).toFixed(2));
+  metric('third-value',s.mode==='ride'?s.distance.toFixed(2)+'칸':(s.x-s.cam).toFixed(2));
+  const label=s.won&&s.step<3?'건너편에 도착했어요. 다시 시작해 발판에서 손을 떼고 이동한 거리도 확인해 보세요.':s.fail?'아래로 떨어졌어요. 다시 시작하거나 시범을 볼 수 있어요.':notes[s.mode][s.step];
   if(oldState!==label){
     oldState=label;$('instruction').textContent=label;$('live').textContent=label;
     Array.from($('steps').children).forEach((li,i)=>li.classList.toggle('done',i<s.step));
@@ -114,12 +121,13 @@ function writeState(){
   $('demo').textContent=s.auto&&!s.won&&!s.fail?'시범 멈추기':'시범 보기';
   document.querySelectorAll('[data-key]').forEach(b=>{b.classList.toggle('held',[...touch.values()].includes(b.dataset.key)||keys.has(b.dataset.key));});
 }
+canvas.addEventListener('pointerdown',()=>canvas.focus({preventScroll:true}));
 const mappings={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'jump',w:'jump',' ':'jump'};
-function action(){if(s.auto||s.won||s.fail)reset(s.mode);started=true;}
+function action(){if(s.auto||s.won||s.fail)reset(s.mode);started=true;canvas.focus({preventScroll:true});}
 window.addEventListener('keydown',e=>{
   const k=mappings[e.key.length===1?e.key.toLowerCase():e.key];
   if(!k||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,[contenteditable],[role=tab]')||e.key===' '&&e.target.closest?.('button,a,summary'))return;
-  if(!inView)return;e.preventDefault(); if(e.repeat)return;
+  if(!inView||!$('scene').contains(document.activeElement))return;e.preventDefault(); if(e.repeat)return;
   action();keys.add(k);if(k==='jump')jumpQueue=true;
 });
 window.addEventListener('keyup',e=>{const k=mappings[e.key.length===1?e.key.toLowerCase():e.key];if(k)keys.delete(k);});
@@ -134,7 +142,7 @@ tabs.forEach((t,i)=>{
  t.addEventListener('click',()=>reset(i?'camera':'ride'));
  t.addEventListener('keydown',e=>{if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;e.preventDefault();const j=e.key==='Home'?0:e.key==='End'?1:1-i;reset(j?'camera':'ride');tabs[j].focus();});
 });
-$('demo').addEventListener('click',()=>{if(s.auto&&!s.won&&!s.fail){s.auto=false;writeState();return;}reset(s.mode,true);});
+$('demo').addEventListener('click',()=>{if(s.auto&&!s.won&&!s.fail){reset(s.mode);return;}reset(s.mode,true);});
 $('reset').addEventListener('click',()=>reset());
 if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{inView=entry.isIntersecting; if(!inView){keys.clear();touch.clear();jumpQueue=false;}},{threshold:.15}).observe(canvas);
 function frame(now){
@@ -146,8 +154,8 @@ function frame(now){
       else{const held=[...touch.values()];input={left:keys.has('left')||held.includes('left'),right:keys.has('right')||held.includes('right'),jump:jumpQueue};}
       cp(s,1/120,input);jumpQueue=false;carry-=1/120;
    }
-   if(s.mode==='camera'&&s.auto&&s.stage===3){s.auto=false;}
-   draw();writeState();
+   if(s.mode==='camera'&&s.auto&&s.stage===3){s.auto=false;started=false;}
+   draw();writeState();if(s.won||s.fail)started=false;
  }
  requestAnimationFrame(frame);
 }
