@@ -201,7 +201,7 @@
 
 <main id="top">
 <div class="hero"><img fetchpriority="high" class="hero-shot" src="./media/combat.webp" width="1208" height="732" alt="다수의 적 사이를 공격하는 BladeZ 실제 플레이 화면"><div class="veil"></div><div class="slit"></div>
-<div class="wrap hero-body"><p class="eyebrow">윤제영 / GAMEPLAY PROGRAMMING</p><img class="logo" src="./media/bladez.webp" alt="BladeZ" width="1520" height="730"><h1>콤보 입력과 무기 타격 판정</h1><p class="lede">공격마다 입력을 받는 구간과 다음 동작을 결정하는 시점을 나눴습니다. 두 프레임 사이에 무기가 지나간 경로는 애니메이션에서 미리 기록한 자세로 복원했습니다.</p><div class="action-row"><a class="cta" href="https://app.notion.com/p/0ce8d1fa63aa828fa7320107b811e7b6#67fe211b955c4690a7020834cfe4acf9" target="_blank" rel="noopener">▶ 플레이 영상 1:31 ↗</a><a class="cta hot" id="start-lab" href="#combo">콤보 체험하기 ↓</a><a class="cta" href="https://github.com/yj9809/BladeZ" target="_blank" rel="noopener">GitHub ↗</a></div><p class="actual"><a href="#combo-debug">10 FPS 콤보 전환 실패 분석</a>　·　<a href="#trace-cost">무기 판정 비용 측정</a></p></div></div>
+<div class="wrap hero-body"><p class="eyebrow">윤제영 / GAMEPLAY PROGRAMMING</p><img class="logo" src="./media/bladez.webp" alt="BladeZ" width="1040" height="499"><h1>콤보 입력과 무기 타격 판정</h1><p class="lede">공격마다 입력을 받는 구간과 다음 동작을 결정하는 시점을 나눴습니다. 두 프레임 사이에 무기가 지나간 경로는 애니메이션에서 미리 기록한 자세로 복원했습니다.</p><div class="action-row"><a class="cta" href="https://app.notion.com/p/0ce8d1fa63aa828fa7320107b811e7b6#67fe211b955c4690a7020834cfe4acf9" target="_blank" rel="noopener">▶ 플레이 영상 1:31 ↗</a><a class="cta hot" id="start-lab" href="#combo">콤보 체험하기 ↓</a><a class="cta" href="https://github.com/yj9809/BladeZ" target="_blank" rel="noopener">GitHub ↗</a></div><p class="actual"><a href="#combo-debug">10 FPS 콤보 전환 실패 분석</a>　·　<a href="#trace-cost">무기 판정 비용 측정</a></p></div></div>
 <div class="wrap facts"><div><b>PROJECT</b><span>3D 무쌍 액션 · 5인 팀 · UE 5.6 / C++</span></div><div><b>PERIOD</b><span>팀 2026.05.12–05.28 / 개인 보강 2026.10–11</span></div><div><b>MY ROLE</b><span>플레이어 이동·카메라·전투, 무기·아이템 획득</span></div></div>
 <div id="chapters">
 <section id="combo" class="chapter" data-label="콤보"><div class="wrap">
@@ -219,7 +219,7 @@
     <div class="combat-readout"><div class="move-readout"><strong id="combo-action">대기</strong><span id="combo-count">0연격</span></div><span id="combo-queue" data-input="none">예약 없음</span></div>
     <div class="rhythm">
       <div id="combo-track" aria-hidden="true"><span id="combo-meter"></span></div>
-      <div class="rhythm-labels"><span id="combo-window">입력 대기</span><span class="beat-label">입력 마감 │ 연결</span></div>
+      <div class="rhythm-labels"><span id="combo-window">입력 대기</span><span class="beat-label">마감 │ 연결</span></div>
     </div>
     <div class="attack-row" role="group" aria-label="공격 입력">
       <button type="button" id="attack-light" aria-keyshortcuts="J"><i aria-hidden="true"></i><span>약공격</span><kbd aria-hidden="true">J</kbd></button>
@@ -490,6 +490,10 @@ function mountCombo(renderFrame) {
   demo.addEventListener('click', () => {
     if (example) { idle('시연 중지'); return; }
     idle('');
+    const frame = document.getElementById('combo-screen');
+    if (frame.getBoundingClientRect().top < 60 || frame.getBoundingClientRect().bottom > window.innerHeight) {
+      frame.closest('.combat-screen').scrollIntoView({block:'start',behavior:'instant'});
+    }
     example = true;
     demo.textContent = '시연 중지';
     const now = performance.now();

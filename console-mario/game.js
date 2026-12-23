@@ -113,7 +113,7 @@ function writeState(){
   metric('world-x',s.x.toFixed(2));
   metric('second-value',(s.mode==='ride'?s.px:s.cam).toFixed(2));
   metric('third-value',s.mode==='ride'?s.distance.toFixed(2)+'칸':(s.x-s.cam).toFixed(2));
-  const label=s.won&&s.step<3?'건너편에 도착했어요. 다시 시작해 발판에서 손을 떼고 이동한 거리도 확인해 보세요.':s.fail?'아래로 떨어졌어요. 다시 시작하거나 시범을 볼 수 있어요.':notes[s.mode][s.step];
+  const label=s.won&&s.auto?'시범 완료. 이동 입력 없이 발판을 타고 간 다음, 점프로 건너편에 도착했습니다.':s.won&&s.step<3?'건너편에 도착했어요. 다시 시작해 발판에서 손을 떼고 이동한 거리도 확인해 보세요.':s.fail?'아래로 떨어졌어요. 다시 시작하거나 시범을 볼 수 있어요.':notes[s.mode][s.step];
   if(oldState!==label){
     oldState=label;$('instruction').textContent=label;$('live').textContent=label;
     Array.from($('steps').children).forEach((li,i)=>li.classList.toggle('done',i<s.step));
@@ -142,7 +142,10 @@ tabs.forEach((t,i)=>{
  t.addEventListener('click',()=>reset(i?'camera':'ride'));
  t.addEventListener('keydown',e=>{if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;e.preventDefault();const j=e.key==='Home'?0:e.key==='End'?1:1-i;reset(j?'camera':'ride');tabs[j].focus();});
 });
-$('demo').addEventListener('click',()=>{if(s.auto&&!s.won&&!s.fail){reset(s.mode);return;}reset(s.mode,true);});
+$('demo').addEventListener('click',()=>{if(s.auto&&!s.won&&!s.fail){reset(s.mode);return;}
+  reset(s.mode,true);
+  if(canvas.getBoundingClientRect().top<56||canvas.getBoundingClientRect().bottom>window.innerHeight)
+    $('scene').scrollIntoView({block:'start',behavior:'instant'});});
 $('reset').addEventListener('click',()=>reset());
 if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{inView=entry.isIntersecting; if(!inView){keys.clear();touch.clear();jumpQueue=false;}},{threshold:.15}).observe(canvas);
 function frame(now){

@@ -18,3 +18,20 @@ body {word-break:keep-all;overflow-wrap:anywhere}
 button, .lab {border-radius:5px}
 .lab-title .chip {white-space:nowrap}
 @media(max-width:540px){.coordinates dt {font-size:.76rem}.coordinates dd{font-size:1rem}.coordinates{gap:6px}.lab-title h2{font-size:1.15rem}.hud{font-size:.71rem}.facts{gap:3px 14px}.intro h1{font-size:clamp(2.3rem,11.5vw,3.4rem)}.phone{display:none}.screen-caption{font-size:.76rem}}
+@media(min-width:940px) {
+  .scene {display:grid;grid-template-columns:minmax(0,1fr) minmax(275px,31%);grid-template-rows:auto auto auto 1fr auto;gap:0 clamp(18px,2.1vw,30px);align-items:start}
+  .screen {grid-area:1 / 1 / 5 / 2;align-self:center}
+  .coordinates {grid-area:5 / 1 / 6 / 2;border:0;padding-bottom:0}
+  .playbar,.controls,.keys,.steps {grid-column:2}
+  .playbar {grid-row:1;flex-direction:column;align-items:start;margin:0;gap:14px}
+  .playbar p {min-height:5em}
+  .controls {grid-row:2;gap:6px}
+  .controls button {min-width:0;padding:.4rem;flex:1;font-size:.95rem}
+  .controls button:last-child {margin:0}
+  .keys {grid-row:3;font-size:.85rem}
+  .steps {grid-row:4 / 6;display:grid;align-content:start;margin-top:12px}
+  .tools {gap:8px}
+  .tools button {padding:.4rem .8rem;font-size:.92rem}
+  .tools button:first-child {color:#171d11;background:var(--green);font-weight:700}
+}
+@media(max-width:939px){.playbar{align-items:start;flex-direction:column}.playbar p{min-height:3.3em}}
