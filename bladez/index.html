@@ -15,10 +15,10 @@
 
 /* The two inputs share one timing rail, separate from the game footage. */
 .combo-lab{background:#1c1619;border-color:#59423e}
-.combo-topline,.combat-readout,.combo-log,.motion-caption{display:flex;align-items:center;justify-content:space-between}
+.combo-topline,.combat-readout,.combo-log{display:flex;align-items:center;justify-content:space-between}
 .combo-topline{padding:.68rem 1rem;border-bottom:1px solid #463638;background:#21191c}
 .lab-name{color:#ffac91;font:750 .75rem var(--mono);letter-spacing:.14em}
-.capture-type,.motion-caption{color:var(--muted);font-size:.8125rem}
+.capture-type{color:var(--muted);font-size:.8125rem}
 .combo-deck{padding:clamp(.9rem,2.2vw,1.35rem);display:grid;gap:.85rem}
 .move-readout{display:flex;align-items:baseline;gap:.65rem}
 #combo-action{font-size:clamp(1.25rem,2.5vw,1.65rem);letter-spacing:-.045em;line-height:1.2}
@@ -42,10 +42,8 @@
 .attack-row kbd{font:.75rem var(--mono);margin-left:auto;padding:.04rem .32rem;border:1px solid #66514988;border-radius:3px}
 .combo-guide{margin:0;color:#e3d6c9;font-size:.9375rem;line-height:1.6;word-break:keep-all}
 .combo-log{justify-content:flex-start;gap:.75rem;border-top:1px solid #443638;padding-top:.6rem;font-size:.875rem}
-.combo-log span,.motion-caption span{color:var(--muted)}
+.combo-log span{color:var(--muted)}
 .combo-log strong{letter-spacing:.02em}
-.motion-caption{justify-content:flex-start;flex-wrap:wrap;gap:.65rem;padding:.5rem 1rem;background:#211b1e;border-top:1px solid #433336}
-.motion-caption b{font-weight:600;color:#e1c9bb}
 .combo-evidence{margin:1.1rem 0;border:1px solid #4c3938;border-radius:3px;padding:.58rem .82rem;color:#dfd1c4;font-size:.91rem}
 .combo-evidence summary{cursor:pointer;color:var(--paper);font-weight:650}
 .combo-evidence p{margin:.65rem 0 .2rem;word-break:keep-all}
@@ -53,7 +51,7 @@
 .screen-reader{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(pointer:coarse){.attack-row kbd{display:none}.attack-row button{justify-content:center}}
 @media(max-width:440px){.bar{gap:.4rem}.combo-deck{gap:.72rem}.combo-guide{font-size:.9rem}.attack-row button{min-height:52px}}
-@media print{.combo-topline,.combat-screen,.combo-deck,.motion-caption,.combo-evidence{display:none!important}}
+@media print{.combo-topline,.combat-screen,.combo-deck,.combo-evidence{display:none!important}}
 
 
 
@@ -206,7 +204,12 @@
 #combo-meter::after{content:"";position:absolute;top:-2px;right:0;bottom:-2px;width:6px;background:#fff6de}
 #combo-sections{color:#ffbca1;font:600 .9em/1.65 var(--mono)}
 .combo-tools{display:grid;grid-template-columns:1fr auto;gap:.62rem}
-.combo-assist{display:flex;align-items:center;gap:.5rem;cursor:pointer;color:#f1dacf;font-size:.87rem;min-height:34px}
+.combo-topline{padding:.35rem 1rem;gap:.35rem .8rem;flex-wrap:wrap;justify-content:flex-start;scroll-margin-top:6px}
+.combo-assist{display:flex;align-items:center;gap:.45rem;cursor:pointer;color:#f1dacf;font-size:.82rem;min-height:36px;margin-left:auto}
+#combo-note{margin:0;border-left:2px solid #ffae8a;padding-left:.65rem;font-size:.86rem;line-height:1.55;color:#ffcfb9}
+#combo-queue[data-input=invalid]{color:#ffae8a}
+.rhythm-labels{font-variant-numeric:tabular-nums;gap:.2rem .55rem;flex-wrap:wrap}
+.beat-label{margin-left:auto;text-align:right}
 .combo-assist input{accent-color:#ff997e;width:18px;height:18px;margin:0}
 .attack-row button[data-cue=now]{outline:3px solid #9af1dc;outline-offset:3px}
 .combo-deck #combo-live{min-height:1.6em}
@@ -222,7 +225,9 @@
  .combat-screen{grid-template-columns:1.35fr 1fr}
  .path-hud{flex-wrap:wrap;gap:.2rem;inset:1% 5% auto;font-size:.64rem}
  .branch-map{padding:12px 5%}
- .combo-topline{padding:.65rem .7rem;flex-wrap:wrap;gap:.2rem}
+ .combo-topline{padding:.6rem .7rem .25rem;gap:.15rem .75rem;justify-content:space-between}
+ .combo-assist{width:100%;margin-left:0}
+ .beat-label{font-size:.7rem}
  .capture-type{font-size:.74rem}
  .combo-tools button{padding:.5rem;font-size:.84rem}
  .combo-deck #combo-live{min-height:3.2em}
@@ -247,7 +252,9 @@
 <span class="eyebrow"><span class="order">01</span> / INPUT BUFFER</span><h2>다음 공격은 마지막 유효 입력으로 결정합니다</h2><p class="intro">공격 내내 입력을 받으면 3타 초반의 연타가 4타까지 이어졌습니다. 공격마다 다음 입력을 받을 구간을 정하고, 그 안에서 마지막으로 누른 공격 하나만 저장했습니다.</p>
 
 <div class="chapter-grid"><div class="lab combo-lab">
-  <div class="combo-topline"><span class="lab-name">COMBO LAB</span><span class="capture-type">배트 궤적 · 기본 콤보 7개 섹션</span></div>
+  <div class="combo-topline" id="combo-panel"><span class="lab-name">COMBO LAB</span><span class="capture-type">기본 콤보 · 배트 궤적</span>
+    <label class="combo-assist"><input id="combo-assist" type="checkbox">1·2타의 입력 구간에서 기다리기</label>
+  </div>
   <div class="combat-screen" id="combo-screen">
     <div class="path-viewport">
       <canvas id="combo-path" width="800" height="600" role="img" aria-label="첫 약공격의 배트 궤적"></canvas>
@@ -266,7 +273,7 @@
     <div class="combat-readout"><div class="move-readout"><strong id="combo-action">대기</strong><span id="combo-count">0연격</span></div><span id="combo-queue" data-input="none">예약 없음</span></div>
     <div class="rhythm">
       <div id="combo-track" aria-hidden="true"><span id="combo-meter"></span></div>
-      <div class="rhythm-labels"><span id="combo-window">입력 대기</span><span class="beat-label">입력 구간　│ 전환 판정</span></div>
+      <div class="rhythm-labels"><span id="combo-window">입력 대기</span><span class="beat-label" id="combo-beat">입력 구간　│ 전환 판정</span></div>
     </div>
     <div class="attack-row" role="group" aria-label="공격 입력" aria-describedby="combo-help">
       <button type="button" id="attack-light" aria-keyshortcuts="J"><i aria-hidden="true"></i><span>약공격</span><kbd aria-hidden="true">J</kbd></button>
@@ -274,9 +281,9 @@
     </div>
     <p id="combo-live" role="status" aria-live="polite" aria-atomic="true"></p>
     <div class="combo-tools"><button id="combo-example" type="button">약 → 약 → 강 시연 보기</button><button id="combo-reset" type="button">초기화</button></div>
-    <p class="combo-guide" id="combo-help"><b>직접 해보기</b>　약공격으로 시작하세요. 표시가 켜지면 1타에서 <b>약</b>, 2타에서 <b>강</b>을 눌러 보세요. 같은 구간에서 두 번 누르면 마지막 입력만 남습니다.</p>
-    <label class="combo-assist"><input id="combo-assist" type="checkbox">1·2타의 입력 구간에서 기다리기</label>
+    <p class="combo-guide" id="combo-help"><b>직접 해보기</b>　약공격으로 시작한 뒤 민트색 테두리가 켜질 때마다 <b>약</b>, <b>강</b>을 차례로 누르세요. 같은 구간에서 두 번 누르면 마지막 입력만 남습니다.</p>
     <div class="combo-log"><span>누른 순서</span><strong id="combo-inputs">—</strong><span>실행된 공격</span><strong id="combo-history">—</strong><span>실행된 섹션</span><strong id="combo-sections">—</strong></div>
+    <p id="combo-note" hidden></p>
     <noscript><p>체험하려면 브라우저에서 자바스크립트를 켜 주세요.</p></noscript>
   </div>
 </div>
@@ -440,7 +447,7 @@ function mountCombo(renderFrame) {
   const history = get('combo-history'), sections = get('combo-sections'), inputs = get('combo-inputs');
   const track = get('combo-track'), meter = get('combo-meter'), windowLabel = get('combo-window');
   const live = get('combo-live'), demo = get('combo-example'), demoName = demo.textContent;
-  const assist = get('combo-assist');
+  const assist = get('combo-assist'), note = get('combo-note'), beat = get('combo-beat');
   let current = '', started = 0, frameId = 0, pending = null, autoplay = false;
   let route = [], pressed = [], hits = [], phase = '', reason = '', held = false, total = 0;
   const suggested = {L_1:'light', LL_2:'heavy'};
@@ -450,8 +457,8 @@ function mountCombo(renderFrame) {
 
   function showState() {
     const next = pending && nextFor(pending);
-    queue.textContent = pending ? labels[pending] + ' 예약' : '예약 없음';
-    queue.dataset.input = pending || 'none';
+    queue.textContent = pending ? labels[pending] + (next ? ' 예약' : ' · 연결 없음') : '예약 없음';
+    queue.dataset.input = pending && !next ? 'invalid' : pending || 'none';
     for (const name of Object.keys(comboNodes)) {
       get('node-' + name).dataset.stage = current === name ? 'current' :
         name === next ? 'next' : route.includes(name) ? 'passed' : '';
@@ -470,6 +477,17 @@ function mountCombo(renderFrame) {
     pressed = pressed.slice(-5).concat(short(input));
     inputs.textContent = formatted(pressed);
   }
+  function explain(message) {
+    note.textContent = total + '타 · ' + message;
+    note.hidden = false;
+  }
+  function markTiming(node) {
+    for (const mark of ['open','close','check']) {
+      track.style.setProperty('--' + mark, node[mark] / node.length * 100 + '%');
+    }
+    const at = mark => (node.start + node[mark]).toFixed(3);
+    beat.textContent = '입력 ' + at('open') + '–' + at('close') + '초 │ 판정 ' + at('check') + '초';
+  }
   function play(section, input, time) {
     current = section;
     started = time;
@@ -483,10 +501,7 @@ function mountCombo(renderFrame) {
     count.textContent = total + '연격';
     history.textContent = formatted(hits);
     sections.textContent = formatted(route);
-    const node = comboNodes[current];
-    for (const mark of ['open','close','check']) {
-      track.style.setProperty('--' + mark, node[mark] / node.length * 100 + '%');
-    }
+    markTiming(comboNodes[current]);
     setPhase('prepare','입력 전');
     live.textContent = total + '타 · ' + current + (suggested[current] ?
       ' 시작. ' + labels[suggested[current]] + ' 준비' : ' 실행');
@@ -496,6 +511,7 @@ function mountCombo(renderFrame) {
     if (frameId) cancelAnimationFrame(frameId);
     frameId = 0;
     autoplay = held = false;
+    buttons.light.disabled = buttons.heavy.disabled = false;
     demo.textContent = demoName;
     pending = null;
     current = '';
@@ -504,9 +520,9 @@ function mountCombo(renderFrame) {
       history.textContent = sections.textContent = inputs.textContent = '—';
       count.textContent = '0연격';
       renderFrame('idle', 0);
-      for (const mark of ['open','close','check']) {
-        track.style.setProperty('--' + mark, comboNodes.L_1[mark] / comboNodes.L_1.length * 100 + '%');
-      }
+      note.textContent = '';
+      note.hidden = true;
+      markTiming(comboNodes.L_1);
     }
     action.textContent = clear ? '대기' : '완료';
     setPhase('idle', '입력 대기');
@@ -519,10 +535,14 @@ function mountCombo(renderFrame) {
     if (t < node.open || t >= node.close) {
       const why = t < node.open ? '입력 구간이 아직 열리지 않았습니다.' : '입력 구간이 닫혔습니다.';
       live.textContent = labels[input] + ' 무시 · ' + why;
-      if (!pending) reason = why;
+      explain(labels[input] + (t < node.open ? '을 너무 일찍 눌렀습니다.' : '을 마감 뒤에 눌렀습니다.') +
+        (pending && nextFor(pending) ? ' 기존 ' + labels[pending] + ' 예약을 유지했습니다.' : '') +
+        (input === 'heavy' && current === 'L_1' ? ' 강공격은 2타의 입력 구간에서 누르세요.' : ''));
       return;
     }
     const replaced = pending && pending !== input;
+    if (replaced) explain(labels[pending] + ' 예약을 ' + labels[input] + '으로 바꿨습니다.' +
+      (nextFor(input) ? '' : ' 이 공격에는 강공격 분기가 없습니다.'));
     pending = input;
     const next = nextFor(input);
     reason = next ? '' : current === 'L_1' ? '첫 타에서 강공격으로 연결할 수 없습니다.' : '이어지는 강공격이 없습니다.';
@@ -561,11 +581,15 @@ function mountCombo(renderFrame) {
       if (t >= node.check) {
         if (phase !== 'recovery') setPhase('recovery', '동작 마무리');
       } else if (t >= node.close) {
-        if (phase !== 'locked') setPhase('locked', pending ? '예약 확정' : '예약 마감');
+        if (phase !== 'locked') {
+          setPhase('locked', pending ? '예약 확정' : '예약 마감');
+          if (!pending) live.textContent = '입력 마감 · 다음 공격을 예약하지 않았습니다.';
+        }
       } else if (t >= node.open && phase !== 'open') {
         setPhase('open', '입력 가능');
         if (!pending && !autoplay) {
           live.textContent = suggested[current] ? '지금 ' + labels[suggested[current]] + '을 누르세요.' :
+            node.light && node.heavy ? '약공격 또는 강공격으로 다음 공격을 예약할 수 있습니다.' :
             node.heavy ? '강공격으로 연결하거나 약공격으로 다시 시작할 수 있습니다.' :
             '약공격을 예약하면 첫 공격으로 돌아갑니다.';
         }
@@ -583,14 +607,17 @@ function mountCombo(renderFrame) {
   function start(now, auto) {
     finish('', true);
     autoplay = auto;
-    if (auto) demo.textContent = '시연 중지';
+    if (auto) {
+      demo.textContent = '시연 중지';
+      buttons.light.disabled = buttons.heavy.disabled = true;
+    }
     remember('light');
     play('L_1', 'light', now);
     tick(now);
   }
   function strike(input) {
     if (document.hidden) return;
-    if (autoplay) finish('시연 중지', true);
+    if (autoplay) return;
     const now = performance.now();
     const t = advance(now);
     if (!current) {
@@ -612,7 +639,7 @@ function mountCombo(renderFrame) {
   });
   demo.addEventListener('click', () => {
     if (autoplay) { finish('시연 중지', true); return; }
-    const frame = get('combo-screen');
+    const frame = get('combo-panel');
     if (frame.getBoundingClientRect().top < 60 || get('combo-example').getBoundingClientRect().bottom > window.innerHeight) {
       frame.scrollIntoView({block:'start', behavior:'instant'});
     }

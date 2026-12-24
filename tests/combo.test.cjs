@@ -189,3 +189,25 @@ test('세 섹션은 각자 다른 판정 구간과 배트 좌표를 사용한다
     }
   }
 });
+
+test('같은 약약강 입력도 1타 내 교체, 마감 뒤 입력, 2타 예약을 구별한다', () => {
+  const replaced = manual([[.7, light],[.9, heavy]]);
+  const late = manual([[.7, light],[1.15, heavy]]);
+  const linked = manual([[.7, light],[2.35, heavy]]);
+  for (const c of [replaced, late, linked]) assert.equal(c.read('combo-inputs'), '약 → 약 → 강');
+  replaced.done(route.slice(0, 1));
+  late.done(route.slice(0, 2));
+  linked.done(route);
+  assert.match(replaced.read('combo-note'), /1타.*약공격 예약을 강공격으로/);
+  assert.match(late.read('combo-note'), /1타.*강공격을 마감 뒤.*약공격 예약을 유지/);
+  assert.equal(linked.read('combo-note'), '');
+  late.click('combo-reset');
+  assert.equal(late.read('combo-note'), '');
+});
+
+test('시연 도중의 수동 입력은 자동 예약에 섞이지 않는다', () => {
+  const c = lab();
+  c.click(demo); c.click(heavy, 840); c.click(light, 2350);
+  c.frame(6000); c.done(route);
+  assert.equal(c.read('combo-inputs'), '약 → 약 → 강');
+});
