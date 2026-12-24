@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="description" content="윤제영의 UE5 C++ 전투 프로젝트. 콤보 예약, 10 FPS 섹션 전환 로그, 무기 판정 궤적과 측정 결과를 살펴봅니다."><title>BladeZ · 윤제영의 전투 포트폴리오</title>
-<meta name="description" content="윤제영의 BladeZ 전투 포트폴리오. UE 5.6 C++로 구현한 콤보 입력 버퍼와 무기 판정을 조작하고, 10 FPS에서 콤보 전환이 실패한 원인과 무기 처리 비용을 확인할 수 있습니다.">
 <style>
 :root{--paper:#f2e9d9;--muted:#c4b4a8;--line:#56403d;--red:#ff7157;--bg:#110e11;--panel:#21171a;--mono:ui-monospace,Consolas,monospace}
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:84px}body{margin:0;background:var(--bg);color:var(--paper);font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;line-height:1.6}img{display:block;width:100%;height:auto}a{color:inherit;text-underline-offset:.24em}button,input{font:inherit}button,.cta{color:var(--paper);background:#2e2024;border:1px solid #806059;padding:.62rem 1rem;min-height:44px;font-weight:750;border-radius:3px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:.5rem}button:hover,.cta:hover{border-color:var(--red);background:#4a2828}button[aria-pressed=true],.cta.hot{background:var(--red);color:#200d0d;border-color:var(--red)}button:disabled{opacity:.42;cursor:default}:focus-visible{outline:2px solid #ffdcb6;outline-offset:4px}[hidden]{display:none!important}
@@ -20,10 +19,6 @@
 .combo-topline{padding:.68rem 1rem;border-bottom:1px solid #463638;background:#21191c}
 .lab-name{color:#ffac91;font:750 .75rem var(--mono);letter-spacing:.14em}
 .capture-type,.motion-caption{color:var(--muted);font-size:.8125rem}
-.combat-screen{position:relative;isolation:isolate;aspect-ratio:640/356;overflow:hidden;background:#17171b}
-.combat-screen canvas,.combat-screen img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.combat-screen canvas{visibility:hidden}
-.combat-screen canvas.is-painted{visibility:visible}
 .combo-deck{padding:clamp(.9rem,2.2vw,1.35rem);display:grid;gap:.85rem}
 .move-readout{display:flex;align-items:baseline;gap:.65rem}
 #combo-action{font-size:clamp(1.25rem,2.5vw,1.65rem);letter-spacing:-.045em;line-height:1.2}
@@ -32,10 +27,7 @@
 #combo-queue[data-input=light]{color:#fff0ce;border-color:#b49a75}
 #combo-queue[data-input=heavy]{color:#ffb7a0;border-color:#d97862}
 .rhythm{margin-top:.05rem}
-#combo-track{--combo-decision:82%;position:relative;height:6px;background:linear-gradient(90deg,#644c42 var(--combo-decision),#393032 var(--combo-decision));border-radius:2px}
-#combo-track::after{position:absolute;content:"";top:-3px;bottom:-3px;left:var(--combo-decision);width:2px;background:#ffc29f}
 #combo-meter{display:block;height:100%;width:100%;background:#f99b76;transform:scaleX(0);transform-origin:left;border-radius:2px}
-#combo-track[data-phase=recovery] #combo-meter{background:#d9b89f}
 .rhythm-labels{position:relative;display:flex;justify-content:space-between;align-items:baseline;margin-top:.35rem;color:var(--muted);font-size:.8125rem}
 .beat-label{position:absolute;left:82%;transform:translateX(-50%);white-space:nowrap;color:#edb69c}
 .attack-row{display:grid;grid-template-columns:1fr 1fr;gap:.62rem}
@@ -125,9 +117,6 @@
 .hero .cta:not(.hot){background:#271d21ee}
 .hero .cta:not(.hot):hover{background:#4a2828}
 .combo-deck{gap:.65rem}
-#combo-track{height:8px;background:linear-gradient(90deg,#875546 0 67%,#4c3838 67% 82%,#30282b 82%)}
-#combo-track::before{content:"";position:absolute;top:-2px;bottom:-2px;left:67%;width:1px;background:#edd2bb}
-#combo-track[data-phase=locked] #combo-meter{background:#edcfa5}
 #combo-inputs{font-weight:550;color:#f7e9d7}
 .beat-label{position:static;transform:none}
 .combo-log{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.2rem .8rem;line-height:1.55;font-variant-numeric:tabular-nums}
@@ -191,6 +180,56 @@
  .trace-tablist button{padding:.45rem .25rem;font-size:.87rem}
 }
 @media print{.evidence-study,.trace-evidence{break-inside:avoid}.evidence-study{display:block}.evidence-study table{width:55%}}
+/* The left-hand trace and the right-hand graph share the current montage section. */
+.combat-screen{display:grid;grid-template-columns:1.65fr 1fr;align-items:stretch;background:#161319;scroll-margin-top:10px}
+.path-viewport{position:relative;min-width:0;align-self:center}
+.path-viewport canvas{display:block;width:100%;height:auto}
+.path-hud{position:absolute;inset:5% 7% auto;display:flex;justify-content:space-between;align-items:center;font:600 clamp(.68rem,1.25vw,.88rem) var(--mono);color:#d3b9af}
+.path-hud b{color:#fff0de;font-size:1.25em}
+.branch-map{border-left:1px solid #483339;display:grid;align-content:center;grid-template-columns:1fr 1fr;gap:clamp(12px,1.6vw,21px) 13%;padding:6% 8%;color:#d3beb7;background:#20191e}
+.branch-map>*{text-align:center;white-space:nowrap}
+.branch-map span,.branch-map small{font-size:clamp(.66rem,1.1vw,.8rem);align-self:center;line-height:1.2}
+.branch-map b{position:relative;font:600 clamp(.64rem,1.15vw,.88rem)/1.3 var(--mono);letter-spacing:-.04em;border-radius:4px;border:1px solid #634c4f;padding:.5em 0}
+.branch-map b:nth-child(even){color:#ffb59c}
+.branch-map b:nth-child(n+5)::before{position:absolute;content:"";color:#b6998f;font:normal 12px/1 system-ui}
+.branch-map b:nth-child(odd):nth-child(n+5)::before{content:"↓";bottom:100%;height:clamp(12px,1.6vw,21px);display:grid;align-items:center;left:0;width:100%}
+.branch-map b:nth-child(even)::before{content:"→";right:100%;top:50%;width:31%;transform:translateY(-50%)}
+.branch-map b[data-stage=passed]{color:#fff1cf;border-color:#daa280;background:#49322d}
+.branch-map b[data-stage=next]{border:1px dashed #ffb599}
+.branch-map b[data-stage=current]{color:#281a19;background:#ffae8a;border-color:#ffae8a;box-shadow:0 0 18px #ff78452e}
+#combo-track{--open:28%;--close:57%;--check:85%;position:relative;height:9px;border-radius:2px;background:linear-gradient(90deg,#4c383c var(--open),#b47858 var(--open) var(--close),#4c383c var(--close) var(--check),#382e33 var(--check))}
+#combo-track::after{position:absolute;content:"";top:-3px;bottom:-3px;left:var(--check);width:2px;background:#ffd2ad}
+#combo-track[data-phase=open]{background:linear-gradient(90deg,#4c383c var(--open),#93dace var(--open) var(--close),#4c383c var(--close) var(--check),#382e33 var(--check))}
+#combo-track[data-phase=open]+.rhythm-labels #combo-window{color:#9ff4df;font-weight:750}
+#combo-track[data-phase=locked] #combo-meter{background:#edcfa5}
+#combo-meter{position:relative;background:#ff9d76}
+#combo-meter::after{content:"";position:absolute;top:-2px;right:0;bottom:-2px;width:6px;background:#fff6de}
+#combo-sections{color:#ffbca1;font:600 .9em/1.65 var(--mono)}
+.combo-tools{display:grid;grid-template-columns:1fr auto;gap:.62rem}
+.combo-assist{display:flex;align-items:center;gap:.5rem;cursor:pointer;color:#f1dacf;font-size:.87rem;min-height:34px}
+.combo-assist input{accent-color:#ff997e;width:18px;height:18px;margin:0}
+.attack-row button[data-cue=now]{outline:3px solid #9af1dc;outline-offset:3px}
+.combo-deck #combo-live{min-height:1.6em}
+.branch-movie{border-top:1px solid #49383a;padding-top:.8rem}
+.branch-movie figcaption{display:flex;align-items:center;justify-content:space-between;margin-bottom:.6rem}
+.branch-movie figcaption span,.branch-movie p{font-size:.86rem;color:#cebdb4}
+.branch-movie p{margin:.45rem 0 0}
+.branch-movie a{color:#ffbda4;white-space:nowrap}
+.movie-screen{position:relative;aspect-ratio:640/356;background:#1b171a;overflow:hidden;border-radius:5px}
+.movie-screen canvas,.movie-screen img{position:absolute;inset:0;width:100%;height:100%}
+#movie-play{position:absolute;right:.6rem;bottom:.6rem;background:#191216eb;font-size:.87rem}
+@media(max-width:540px){
+ .combat-screen{grid-template-columns:1.35fr 1fr}
+ .path-hud{flex-wrap:wrap;gap:.2rem;inset:1% 5% auto;font-size:.64rem}
+ .branch-map{padding:12px 5%}
+ .combo-topline{padding:.65rem .7rem;flex-wrap:wrap;gap:.2rem}
+ .capture-type{font-size:.74rem}
+ .combo-tools button{padding:.5rem;font-size:.84rem}
+ .combo-deck #combo-live{min-height:3.2em}
+}
+@media(max-width:370px){.path-hud{display:grid}.branch-map b{font-size:.58rem}.branch-map small{font-size:.59rem}.combo-tools #combo-example{font-size:.83rem}}
+@media print{.branch-movie{display:none}}
+
 </style><link rel="stylesheet" href="../project.css">
 <link rel="canonical" href="https://yj9809.github.io/portfolio/bladez/">
 </head>
@@ -208,44 +247,63 @@
 <span class="eyebrow"><span class="order">01</span> / INPUT BUFFER</span><h2>다음 공격은 마지막 유효 입력으로 결정합니다</h2><p class="intro">공격 내내 입력을 받으면 3타 초반의 연타가 4타까지 이어졌습니다. 공격마다 다음 입력을 받을 구간을 정하고, 그 안에서 마지막으로 누른 공격 하나만 저장했습니다.</p>
 
 <div class="chapter-grid"><div class="lab combo-lab">
-  <div class="combo-topline"><span class="lab-name">COMBO LAB</span><span class="capture-type">게임 녹화로 만든 웹 체험</span></div>
-  <div class="combat-screen">
-    <img id="combo-poster" src="./media/stance.webp" alt="무기를 들고 다음 공격을 기다리는 BladeZ 캐릭터" width="640" height="356">
-    <canvas id="combo-screen" width="640" height="356" role="img" aria-label="실제 게임에서 녹화한 가로 휘두르기와 내려치기"></canvas>
+  <div class="combo-topline"><span class="lab-name">COMBO LAB</span><span class="capture-type">배트 궤적 · 기본 콤보 7개 섹션</span></div>
+  <div class="combat-screen" id="combo-screen">
+    <div class="path-viewport">
+      <canvas id="combo-path" width="800" height="600" role="img" aria-label="첫 약공격의 배트 궤적"></canvas>
+      <div class="path-hud"><b id="path-section">L_1</b><span id="path-clock">0.718–0.984 s</span></div>
+    </div>
+    <div class="branch-map" aria-label="기본 콤보 분기" role="group">
+      <span>약공격</span><span>강공격</span>
+      <b id="node-L_1">L_1</b><small>연결 없음</small>
+      <b id="node-LL_2">LL_2</b><b id="node-LLR_3">LLR_3</b>
+      <b id="node-LLL_3">LLL_3</b><b id="node-LLLR_4">LLLR_4</b>
+      <b id="node-LLLL_4">LLLL_4</b><b id="node-LLLLR_5">LLLLR_5</b>
+    </div>
   </div>
-  <div class="print-only print-pair"><figure><img src="./media/light-print.webp" alt=""><figcaption>첫 약공격 중 다음 입력 예약</figcaption></figure><figure><img src="./media/heavy-print.webp" alt=""><figcaption>테스트에서 LLR_3 내려치기로 연결</figcaption></figure></div>
-
+  <div class="print-only print-pair"><figure><img src="./media/light-print.webp" alt=""><figcaption>분기 테스트 · 첫 약공격 L_1</figcaption></figure><figure><img src="./media/heavy-print.webp" alt=""><figcaption>테스트용 분기를 추가해 LLR_3로 연결</figcaption></figure></div>
   <div class="combo-deck">
     <div class="combat-readout"><div class="move-readout"><strong id="combo-action">대기</strong><span id="combo-count">0연격</span></div><span id="combo-queue" data-input="none">예약 없음</span></div>
     <div class="rhythm">
       <div id="combo-track" aria-hidden="true"><span id="combo-meter"></span></div>
-      <div class="rhythm-labels"><span id="combo-window">입력 대기</span><span class="beat-label">마감 │ 연결</span></div>
+      <div class="rhythm-labels"><span id="combo-window">입력 대기</span><span class="beat-label">입력 구간　│ 전환 판정</span></div>
     </div>
-    <div class="attack-row" role="group" aria-label="공격 입력">
+    <div class="attack-row" role="group" aria-label="공격 입력" aria-describedby="combo-help">
       <button type="button" id="attack-light" aria-keyshortcuts="J"><i aria-hidden="true"></i><span>약공격</span><kbd aria-hidden="true">J</kbd></button>
       <button type="button" id="attack-heavy" aria-keyshortcuts="K"><i aria-hidden="true"></i><span>강공격</span><kbd aria-hidden="true">K</kbd></button>
     </div>
-    <p class="combo-guide">약공격으로 시작한 뒤, 첫 표시선 전에 약공격과 강공격을 차례로 눌러 보세요. 두 번째 선에서 강공격이 이어집니다.</p>
-    <button id="combo-example" type="button">약 → 약 → 강 시연 보기</button>
-    <div class="combo-log"><span>누른 순서</span><strong id="combo-inputs">—</strong><span>실행된 공격</span><strong id="combo-history">—</strong></div>
     <p id="combo-live" role="status" aria-live="polite" aria-atomic="true"></p>
-    <noscript><p>공격을 조작하려면 이 HTML을 자바스크립트가 켜진 브라우저에서 열어 주세요.</p></noscript>
+    <div class="combo-tools"><button id="combo-example" type="button">약 → 약 → 강 시연 보기</button><button id="combo-reset" type="button">초기화</button></div>
+    <p class="combo-guide" id="combo-help"><b>직접 해보기</b>　약공격으로 시작하세요. 표시가 켜지면 1타에서 <b>약</b>, 2타에서 <b>강</b>을 눌러 보세요. 같은 구간에서 두 번 누르면 마지막 입력만 남습니다.</p>
+    <label class="combo-assist"><input id="combo-assist" type="checkbox">1·2타의 입력 구간에서 기다리기</label>
+    <div class="combo-log"><span>누른 순서</span><strong id="combo-inputs">—</strong><span>실행된 공격</span><strong id="combo-history">—</strong><span>실행된 섹션</span><strong id="combo-sections">—</strong></div>
+    <noscript><p>체험하려면 브라우저에서 자바스크립트를 켜 주세요.</p></noscript>
   </div>
-  <div class="motion-caption"><span>녹화 장면</span><b id="combo-source-caption">L_1 시작 자세</b></div>
-  <template id="combo-frames"><img src="./media/light.webp" data-move="light" data-count="25" alt=""><img src="./media/heavy.webp" data-move="heavy" data-count="39" alt=""></template>
 </div>
 <div>
 <ol class="steps">
-<li><b>입력 구간에선 예약을 바꿀 수 있습니다</b><span>애니메이션의 Notify State가 입력 구간을 엽니다. 약공격을 예약한 뒤 강공격을 누르면 한 칸짜리 버퍼에 강공격만 남습니다.</span></li>
+<li><b>입력 구간에선 예약을 바꿀 수 있습니다</b><span>두 번째 약공격 중 입력 구간이 열리면 약공격과 강공격 중 하나를 예약할 수 있습니다. 약공격을 예약했다가 같은 구간에서 강공격을 누르면 내려치기로 이어집니다.</span></li>
 <li><b>입력 마감과 공격 전환을 분리했습니다</b><span>구간이 닫혀도 받은 입력은 보관합니다. 별도의 콤보 체크 노티파이가 오면 몽타주가 활성 상태로 재생 중인지 확인하고, 저장한 입력을 한 번 꺼냅니다.</span></li>
-<li><b>공격 분기는 데이터로 연결합니다</b><span>현재 노드에서 좌우 입력에 대응하는 다음 노드의 GUID를 찾고, 해당 몽타주 섹션으로 이동합니다. 에디터에서 중복 GUID나 존재하지 않는 노드 참조를 검사합니다.</span></li>
+<li><b>공격 분기는 데이터로 연결합니다</b><span>현재 노드와 입력으로 다음 노드의 GUID를 찾아 몽타주 섹션을 바꿉니다. 첫 약공격에는 강공격 분기가 없어 이때 강공격으로 예약을 바꾸면 1타에서 끝납니다.</span></li>
 </ol>
 <p class="links"><a href="https://github.com/yj9809/BladeZ/blob/b4ec9506468bbcb0f91983039a5825ccae5f7780/Source/BladeZ/Component/Player/BZPlayerCombatComponent.cpp#L41-L98" target="_blank" rel="noopener">입력 상태 코드 ↗</a><a href="https://github.com/yj9809/BladeZ/blob/b4ec9506468bbcb0f91983039a5825ccae5f7780/Docs/Troubleshooting/ComboInputWindow/README.md" target="_blank" rel="noopener">연타 문제 기록 ↗</a><a href="https://github.com/yj9809/BladeZ/blob/b4ec9506468bbcb0f91983039a5825ccae5f7780/Source/BladeZ/Component/Player/BZPlayerCombatComponent.cpp#L246-L333" target="_blank" rel="noopener">콤보 전환 코드 ↗</a><a href="https://github.com/yj9809/BladeZ/blob/b4ec9506468bbcb0f91983039a5825ccae5f7780/Source/BladeZ/Character/Player/Data/BZComboData.cpp#L98-L157" target="_blank" rel="noopener">데이터 검증 코드 ↗</a></p>
-<details class="combo-evidence"><summary>실제 게임과 웹 체험의 차이</summary>
-<p>게임에서는 좌클릭으로 공격을 시작합니다. 분기 테스트 때는 전투 코드 수정 없이 시연용 DataAsset의 첫 약공격 <code>L_1</code>에 우클릭 분기를 추가해 <code>LLR_3</code> 내려치기로 연결했습니다.</p>
-<p>웹에서는 두 동작의 녹화 장면으로 입력 규칙을 재현합니다. 강공격으로 시작하기, 반복 연결, J/K 키, 입력 가능한 시간과 재생 속도는 시연용입니다.</p>
-<p class="links"><a href="https://app.notion.com/p/0ce8d1fa63aa828fa7320107b811e7b6#227e9f5e42124161b9531bb854af054c" target="_blank" rel="noopener">분기 테스트 영상 · Notion ↗</a><a href="https://github.com/yj9809/BladeZ/blob/b4ec9506468bbcb0f91983039a5825ccae5f7780/Source/BladeZ/Character/Player/BZPlayerCharacter.cpp#L520-L553" target="_blank" rel="noopener">입력 처리 원문 ↗</a></p>
-</details></div></div>
+<details class="combo-evidence"><summary>웹 체험의 기준과 원본 데이터</summary>
+<p>캐릭터의 공격 몽타주에서 입력 구간과 전환 시점을 가져왔습니다. 체험에서는 몽타주 1초를 직접 조작할 때 1.6초, 시연할 때 1초에 걸쳐 재생합니다. 실제 게임의 재생 속도 변화와 히트스톱은 적용하지 않습니다.</p>
+<p>화면에는 섹션별로 저장한 배트 양끝 좌표를 보간해 그렸습니다. 시간은 몽타주 전체 기준이며, 선이 밝아지는 구간은 무기 판정 구간입니다. J와 K는 게임의 좌클릭과 우클릭에 해당합니다.</p>
+<p>게임에서는 공격을 시작할 때 무기 장착과 이동 상태도 확인합니다. 여기서는 공격 가능한 상태를 가정합니다. 왼쪽 연결이 없는 끝 노드에서 약공격을 예약하면 첫 공격으로 돌아갑니다.</p>
+<p class="links"><a href="https://github.com/yj9809/BladeZ/blob/b4ec9506468bbcb0f91983039a5825ccae5f7780/Content/BZ/Character/Player/Data/DA_ComboData.uasset" target="_blank" rel="noopener">기본 분기 ↗</a><a href="https://github.com/yj9809/BladeZ/blob/b4ec9506468bbcb0f91983039a5825ccae5f7780/Content/BZ/Character/Player/Animation/AM_Attack.uasset" target="_blank" rel="noopener">공격 몽타주 ↗</a><a href="https://github.com/yj9809/BladeZ/blob/b4ec9506468bbcb0f91983039a5825ccae5f7780/Content/BZ/Character/Player/Data/TraceData/DA_Bat_TraceData.uasset" target="_blank" rel="noopener">배트 좌표 ↗</a><a href="https://github.com/yj9809/BladeZ/blob/b4ec9506468bbcb0f91983039a5825ccae5f7780/Source/BladeZ/Character/Player/BZPlayerCharacter.cpp#L511-L553" target="_blank" rel="noopener">입력 처리 ↗</a></p>
+</details>
+<figure class="branch-movie">
+  <figcaption><strong>별도 분기 테스트 · 2연격</strong><span>게임 녹화</span></figcaption>
+  <div class="movie-screen">
+    <img id="combo-poster" src="./media/stance.webp" alt="분기 테스트를 시작하기 전의 캐릭터" width="640" height="356">
+    <canvas id="combo-movie" width="640" height="356" role="img" aria-label="테스트용 분기로 L_1에서 LLR_3로 이동한 두 동작"></canvas>
+    <button type="button" id="movie-play">녹화 재생</button>
+  </div>
+  <p>기본 분기에서는 두 번째 약공격 뒤에 내려칩니다. 이 녹화에서는 데이터만 바꿔 첫 약공격에서 바로 내려치도록 연결했습니다. <a href="https://app.notion.com/p/0ce8d1fa63aa828fa7320107b811e7b6#227e9f5e42124161b9531bb854af054c" target="_blank" rel="noopener">원본 보기 ↗</a></p>
+  <template id="combo-frames"><img src="./media/light.webp" data-count="25" alt=""><img src="./media/heavy.webp" data-count="39" alt=""></template>
+</figure>
+</div></div>
 <article id="combo-debug" class="evidence-study">
 <div><span class="eyebrow">10 FPS · 콤보 전환 로그</span>
 <h3>입력이 남아 있는데 왜 다음 공격이 나오지 않았을까?</h3>
@@ -363,163 +421,217 @@
 'use strict';
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
+// BladeZ b4ec9506, DA_ComboData and AM_Attack. Times are montage seconds.
+// open, close and check are section-relative. start locates the baked trace.
+const comboNodes = {
+  L_1:     {start:0,         open:.500612,  close:1.003349, check:1.504281, length:1.767290, light:'LL_2'},
+  LL_2:    {start:1.767290,  open:.564730,  close:1.066901, check:1.276497, length:1.529189, light:'LLL_3', heavy:'LLR_3'},
+  LLL_3:   {start:3.296479,  open:1.037779, close:1.538443, check:2.042100, length:2.334414, light:'LLLL_4', heavy:'LLLR_4'},
+  LLLL_4:  {start:5.630893,  open:.702770,  close:1.203027, check:1.880693, length:2.935773, heavy:'LLLLR_5'},
+  LLR_3:   {start:8.566666,  open:.437302,  close:1.101684, check:1.952993, length:2.190476},
+  LLLR_4:  {start:10.757142, open:.416288,  close:.911252,  check:1.429263, length:1.666667},
+  LLLLR_5: {start:12.423809, open:.576544,  close:1.077495, check:2.764439, length:3.300000}
+};
 function mountCombo(renderFrame) {
-
   const get = id => document.getElementById(id);
   const buttons = { light: get('attack-light'), heavy: get('attack-heavy') };
-  const action = get('combo-action');
-  const count = get('combo-count');
-  const queue = get('combo-queue');
-  const history = get('combo-history');
-  const windowLabel = get('combo-window');
-  const track = get('combo-track');
-  const meter = get('combo-meter');
-  const live = get('combo-live');
-  const labels = { light: '약공격', heavy: '강공격' };
-  const duration = { light: 1150, heavy: 1320 };
-  const closeAt = 0.67, decision = 0.82;
-  const inputs = get('combo-inputs'), demo = get('combo-example');
-  const demoName = demo.textContent;
-  let move = 'idle', previous = 'idle', pending = null;
-  let step = 0, recent = [], pressed = [], started = 0, frameId = 0;
-  let example = false, accepting = false;
+  const labels = { light:'약공격', heavy:'강공격' };
+  const action = get('combo-action'), count = get('combo-count'), queue = get('combo-queue');
+  const history = get('combo-history'), sections = get('combo-sections'), inputs = get('combo-inputs');
+  const track = get('combo-track'), meter = get('combo-meter'), windowLabel = get('combo-window');
+  const live = get('combo-live'), demo = get('combo-example'), demoName = demo.textContent;
+  const assist = get('combo-assist');
+  let current = '', started = 0, frameId = 0, pending = null, autoplay = false;
+  let route = [], pressed = [], hits = [], phase = '', reason = '', held = false, total = 0;
+  const suggested = {L_1:'light', LL_2:'heavy'};
+  const formatted = arr => (arr.length > 5 ? '… → ' : '') + (arr.slice(-5).join(' → ') || '—');
+  const short = input => labels[input][0];
+  const nextFor = input => comboNodes[current][input] || (input === 'light' ? 'L_1' : null);
 
-  function showQueue() {
+  function showState() {
+    const next = pending && nextFor(pending);
     queue.textContent = pending ? labels[pending] + ' 예약' : '예약 없음';
     queue.dataset.input = pending || 'none';
+    for (const name of Object.keys(comboNodes)) {
+      get('node-' + name).dataset.stage = current === name ? 'current' :
+        name === next ? 'next' : route.includes(name) ? 'passed' : '';
+    }
+    for (const key of Object.keys(buttons)) {
+      buttons[key].dataset.cue = !autoplay && phase === 'open' &&
+        (!pending || !next) && suggested[current] === key ? 'now' : '';
+    }
   }
-  function showWindow(state, label) {
-    track.dataset.phase = state;
+  function setPhase(value, label) {
+    phase = track.dataset.phase = value;
     windowLabel.textContent = label;
-  }
-  function formatted(values) {
-    return (values.length > 5 ? '… → ' : '') +
-      (values.slice(-5).map(key => key === 'light' ? '약' : '강').join(' → ') || '—');
+    showState();
   }
   function remember(input) {
-    pressed = pressed.slice(-5).concat(input);
+    pressed = pressed.slice(-5).concat(short(input));
     inputs.textContent = formatted(pressed);
   }
-  function play(input, time, first) {
-    previous = move;
-    move = input;
-    if (first) { step = 0; recent = []; pressed = []; remember(input); }
-    step++;
-    recent = recent.slice(-5).concat(input);
+  function play(section, input, time) {
+    current = section;
     started = time;
     pending = null;
-    accepting = true;
-    action.textContent = labels[move];
-    count.textContent = step + '연격';
-    history.textContent = formatted(recent);
-    showQueue();
-    showWindow('open', '예약 가능');
-    live.textContent = first ? labels[input] + ' 시작' : step + '연격 · ' + labels[input] + ' 연결';
+    held = false;
+    reason = '';
+    total++;
+    route = route.slice(-5).concat(current);
+    hits = hits.slice(-5).concat(short(input));
+    action.textContent = labels[input];
+    count.textContent = total + '연격';
+    history.textContent = formatted(hits);
+    sections.textContent = formatted(route);
+    const node = comboNodes[current];
+    for (const mark of ['open','close','check']) {
+      track.style.setProperty('--' + mark, node[mark] / node.length * 100 + '%');
+    }
+    setPhase('prepare','입력 전');
+    live.textContent = total + '타 · ' + current + (suggested[current] ?
+      ' 시작. ' + labels[suggested[current]] + ' 준비' : ' 실행');
+    renderFrame(current, 0);
   }
-  function idle(message) {
+  function finish(message, clear = false) {
     if (frameId) cancelAnimationFrame(frameId);
     frameId = 0;
-    example = accepting = false;
+    autoplay = held = false;
     demo.textContent = demoName;
-    move = previous = 'idle';
     pending = null;
-    action.textContent = '대기';
-    count.textContent = '0연격';
-    showQueue();
-    showWindow('idle', '입력 대기');
+    current = '';
+    if (clear) {
+      route = []; hits = []; pressed = []; total = 0;
+      history.textContent = sections.textContent = inputs.textContent = '—';
+      count.textContent = '0연격';
+      renderFrame('idle', 0);
+      for (const mark of ['open','close','check']) {
+        track.style.setProperty('--' + mark, comboNodes.L_1[mark] / comboNodes.L_1.length * 100 + '%');
+      }
+    }
+    action.textContent = clear ? '대기' : '완료';
+    setPhase('idle', '입력 대기');
     meter.style.transform = 'scaleX(0)';
     live.textContent = message;
-    renderFrame('idle', 0, 0, 'idle');
   }
-  function enqueue(input) {
+  function reserve(input, t) {
     remember(input);
-    if (!accepting) {
-      live.textContent = labels[input] + ' 입력 무시 · 예약 구간이 닫혔습니다.';
+    const node = comboNodes[current];
+    if (t < node.open || t >= node.close) {
+      const why = t < node.open ? '입력 구간이 아직 열리지 않았습니다.' : '입력 구간이 닫혔습니다.';
+      live.textContent = labels[input] + ' 무시 · ' + why;
+      if (!pending) reason = why;
       return;
     }
     const replaced = pending && pending !== input;
     pending = input;
-    showQueue();
-    live.textContent = labels[input] + (replaced ? '으로 예약 변경' : ' 예약');
+    const next = nextFor(input);
+    reason = next ? '' : current === 'L_1' ? '첫 타에서 강공격으로 연결할 수 없습니다.' : '이어지는 강공격이 없습니다.';
+    showState();
+    live.textContent = reason || (replaced ? '예약 변경' : '예약') + ' · ' + current + ' → ' + next;
   }
   function advance(now) {
-    if (move === 'idle') return;
-    const length = duration[move] * (example ? 2 : 1);
-    let progress = (now - started) / length;
-    // Run the guided inputs on the same clock as the decision, even on a slow frame.
-    if (example && step === 1) {
-      if (pressed.length === 1 && progress >= .22) enqueue('light');
-      if (pressed.length === 2 && progress >= .46) enqueue('heavy');
-    }
-    if (progress >= closeAt) {
-      accepting = false;
-      showWindow('locked', pending ? '예약 확정' : '예약 마감');
-    }
-    if (progress >= decision) {
-      if (pending) {
-        play(pending, started + length * decision, false);
-        progress = (now - started) / (duration[move] * (example ? 2 : 1));
-        if (progress >= closeAt) { accepting = false; showWindow('locked', '예약 마감'); }
+    const scale = autoplay ? 1000 : 1600;
+    // A delayed frame can cross several windows. Process their events in order.
+    while (current) {
+      const node = comboNodes[current];
+      const middle = (node.open + node.close) / 2;
+      let t = Math.max(0, (now - started) / scale);
+      if (held) { started = now - middle * scale; t = middle; held = false; }
+      if (t >= middle && !pending && suggested[current] && (phase === 'prepare' || phase === 'open')) {
+        if (autoplay) reserve(suggested[current], middle);
+        else if (assist.checked) {
+          held = true;
+          t = middle;
+          started = now - t * scale;
+        }
       }
-      if (progress >= decision) showWindow('recovery', '동작 마무리');
+      if (t >= node.check && pending) {
+        const input = pending, next = nextFor(input);
+        pending = null;
+        if (next) {
+          play(next, input, started + node.check * scale);
+          continue;
+        }
+      }
+      if (t >= node.length) {
+        renderFrame(current, node.length);
+        finish(total + '연격 완료 · ' + (reason || formatted(hits)));
+        return;
+      }
+      if (t >= node.check) {
+        if (phase !== 'recovery') setPhase('recovery', '동작 마무리');
+      } else if (t >= node.close) {
+        if (phase !== 'locked') setPhase('locked', pending ? '예약 확정' : '예약 마감');
+      } else if (t >= node.open && phase !== 'open') {
+        setPhase('open', '입력 가능');
+        if (!pending && !autoplay) {
+          live.textContent = suggested[current] ? '지금 ' + labels[suggested[current]] + '을 누르세요.' :
+            node.heavy ? '강공격으로 연결하거나 약공격으로 다시 시작할 수 있습니다.' :
+            '약공격을 예약하면 첫 공격으로 돌아갑니다.';
+        }
+      }
+      meter.style.transform = 'scaleX(' + (t / node.length).toFixed(5) + ')';
+      renderFrame(current, t);
+      return t;
     }
-    if (progress >= 1) {
-      idle(example ? '약공격 예약을 강공격으로 바꿔 두 번만 공격했습니다.' : step + '연격 완료');
-      return;
-    }
-    const phase = Math.max(0, progress);
-    meter.style.transform = 'scaleX(' + phase.toFixed(4) + ')';
-    renderFrame(move, phase, step, previous);
   }
   function tick(now) {
     frameId = 0;
     advance(now);
-    if (move !== 'idle') frameId = requestAnimationFrame(tick);
+    if (current && !held) frameId = requestAnimationFrame(tick);
+  }
+  function start(now, auto) {
+    finish('', true);
+    autoplay = auto;
+    if (auto) demo.textContent = '시연 중지';
+    remember('light');
+    play('L_1', 'light', now);
+    tick(now);
   }
   function strike(input) {
     if (document.hidden) return;
-    if (example) idle('시연 종료');
+    if (autoplay) finish('시연 중지', true);
     const now = performance.now();
-    advance(now);
-    if (move === 'idle') {
-      play(input, now, true);
-      advance(now);
-      if (!frameId) frameId = requestAnimationFrame(tick);
-    } else enqueue(input);
-  }
-  demo.addEventListener('click', () => {
-    if (example) { idle('시연 중지'); return; }
-    idle('');
-    const frame = document.getElementById('combo-screen');
-    if (frame.getBoundingClientRect().top < 60 || frame.getBoundingClientRect().bottom > window.innerHeight) {
-      frame.closest('.combat-screen').scrollIntoView({block:'start',behavior:'instant'});
+    const t = advance(now);
+    if (!current) {
+      if (input === 'light') start(now, false);
+      else {
+        finish('약공격으로 시작하세요. 강공격은 두 번째 약공격부터 연결할 수 있습니다.', true);
+        remember(input);
+      }
+      return;
     }
-    example = true;
-    demo.textContent = '시연 중지';
-    const now = performance.now();
-    play('light', now, true);
-    advance(now);
-    frameId = requestAnimationFrame(tick);
+    reserve(input, t);
+    if (held) {
+      held = false;
+      if (!frameId) frameId = requestAnimationFrame(tick);
+    }
+  }
+  assist.addEventListener('change', () => {
+    if (held && !assist.checked) tick(performance.now());
   });
-
-  // The browser delivers a semantic click for taps, mouse clicks, and assistive
-  // activation. A scrolling gesture never produces an extra attack.
-  Object.entries(buttons).forEach(([input, button]) => {
-    button.style.touchAction = 'manipulation';
+  demo.addEventListener('click', () => {
+    if (autoplay) { finish('시연 중지', true); return; }
+    const frame = get('combo-screen');
+    if (frame.getBoundingClientRect().top < 60 || get('combo-example').getBoundingClientRect().bottom > window.innerHeight) {
+      frame.scrollIntoView({block:'start', behavior:'instant'});
+    }
+    start(performance.now(), true);
+  });
+  get('combo-reset').addEventListener('click', () => finish('약공격으로 시작하세요.', true));
+  for (const [input, button] of Object.entries(buttons)) {
     button.addEventListener('click', () => strike(input));
-  });
-
+  }
   function controlsVisible() {
     const rect = buttons.light.getBoundingClientRect();
     return rect.width > 0 && rect.height > 0 && rect.bottom > 0 &&
       rect.top < document.documentElement.clientHeight;
   }
-
   document.addEventListener('keydown', event => {
     const target = event.target;
     if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey ||
-        event.shiftKey || event.isComposing || document.body.classList.contains('editing') ||
-        target.isContentEditable || target.closest?.('input, textarea, select, [role="textbox"]')) return;
+        event.shiftKey || event.isComposing || target.isContentEditable ||
+        target.closest?.('textarea, select, input:not([type=checkbox]), [role="textbox"]')) return;
     if (event.repeat && (target === buttons.light || target === buttons.heavy) &&
         (event.key === 'Enter' || event.key === ' ')) {
       event.preventDefault();
@@ -531,94 +643,166 @@ function mountCombo(renderFrame) {
     event.preventDefault();
     if (!event.repeat) strike(input);
   });
-
   function suspend() {
-    if (move !== 'idle') idle('대기');
+    if (current) finish('재생 중단 · 약공격으로 다시 시작하세요.', true);
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) suspend(); });
   window.addEventListener('pagehide', suspend);
-  track.style.setProperty('--combo-decision', decision * 100 + '%');
-  idle('직접 누르거나 시연을 재생해 보세요.');
+  finish('약공격으로 시작하거나 시연을 재생하세요.', true);
 }
 
-function makeMotionRenderer() {
-  const screen = document.querySelector('#combo-screen');
-  const poster = document.querySelector('#combo-poster');
-  const caption = document.querySelector('#combo-source-caption');
-  const frameSet = document.querySelector('#combo-frames').content;
-  const context = screen.getContext('2d');
-  if (!context) return () => {};
-  const width = screen.width, height = screen.height;
-  const priorImage = document.createElement('canvas');
-  priorImage.width = width;
-  priorImage.height = height;
-  const priorContext = priorImage.getContext('2d');
-  const sprites = {};
-  let latest = ['idle', 0, 0, 'idle'];
-  let sequence = '', blending = false, lastFrame = '';
-  let painted = false;
-
-  function draw(move, progress, step, previous) {
-    latest = [move, progress, step, previous];
-    const id = move + '/' + step;
-    if (id !== sequence) {
-      // This pair is consecutive in the recording. Other joins briefly blend
-      // the last real pose into the new shot to soften the camera displacement.
-      blending = !!(painted && priorContext && move !== 'idle' &&
-        !(move === 'heavy' && previous === 'light'));
-      if (blending) priorContext.drawImage(screen, 0, 0);
-      sequence = id;
-      lastFrame = '';
-      caption.textContent = move === 'idle' ? 'L_1 시작 자세' :
-        move === 'light' ? 'L_1 · 가로 휘두르기' :
-        previous === 'light' && step === 2 ? 'L_1 → LLR_3 · 검증 영상의 연결' : 'LLR_3 · 내려치기';
-      screen.setAttribute('aria-label', move === 'idle' ? '무기를 내리고 대기하는 캐릭터' :
-        move === 'light' ? '실제 게임 캐릭터가 무기를 가로로 휘두르는 동작' : '실제 게임 캐릭터가 무기를 들어 내려치는 동작');
+function makeMotionRenderer(traces) {
+  const screen = document.getElementById('combo-path');
+  const sectionLabel = document.getElementById('path-section');
+  const clock = document.getElementById('path-clock');
+  const ctx = screen.getContext('2d');
+  if (!ctx) return () => {};
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  ctx.scale(2,2);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  const project = ([x,y,z]) => [184 + .8*(.6*x+.8*y), 247 + .8*(.36*x-.27*y-.893*z)];
+  const point = (a,b,t) => a.map((v,i) => v + t * (b[i] - v));
+  function line(points, color, width = 1, fill = false) {
+    ctx.beginPath();
+    points.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+    if (fill) { ctx.fillStyle = color; ctx.fill(); }
+    else { ctx.lineWidth = width; ctx.strokeStyle = color; ctx.stroke(); }
+  }
+  function circle([x,y],r,color) {
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+  }
+  const floor = ctx.createRadialGradient(192,160,20,192,160,240);
+  floor.addColorStop(0,'#35242a'); floor.addColorStop(1,'#161319');
+  function grid() {
+    ctx.fillStyle = floor;
+    ctx.fillRect(0,0,400,300);
+    for (let i = -500; i <= 500; i += 50) {
+      line([project([i,-500,0]),project([i,500,0])],'#efbdaa0e');
+      line([project([-500,i,0]),project([500,i,0])],'#efbdaa0e');
     }
-    if (move === 'idle') {
-      screen.classList.remove('is-painted');
-      poster.hidden = false;
-      // Keep the neutral pose in the backing canvas for the next blend.
-      if (poster.complete && poster.naturalWidth) {
-        context.drawImage(poster, 0, 0, width, height);
-        painted = true;
+    for (const r of [50,100,150,200,250]) {
+      ctx.beginPath(); ctx.ellipse(184,247,.8*r,.36*r,0,0,Math.PI*2);
+      ctx.lineWidth = 1; ctx.strokeStyle = '#efbdaa24'; ctx.stroke();
+    }
+    ctx.setLineDash([3,4]);
+    line([[184,247],[184,90]],'#e5b9af50');
+    ctx.setLineDash([]);
+    circle([184,247],4,'#e5b9af');
+  }
+  function drawWindow(samples, position, accent) {
+    const first = samples[0][0], last = samples.at(-1)[0];
+    const time = Math.min(last, Math.max(first, position));
+    const begun = position >= first;
+    const a = samples.map(row => project(row.slice(1,4)));
+    const b = samples.map(row => project(row.slice(4,7)));
+    let from = 0;
+    while (from < samples.length-2 && samples[from+1][0] < time) from++;
+    const t = (time - samples[from][0]) / (samples[from+1][0] - samples[from][0]);
+    const tip = point(b[from],b[from+1],t), base = point(a[from],a[from+1],t);
+    const done = b.slice(0,from+1).concat([tip]);
+    // Draw each baked interval separately. LLLLR_5 contains two disjoint windows.
+    for (let i = 0; i < b.length-1; i++) {
+      line([a[i],b[i],b[i+1],a[i+1]],accent+'10',1,true);
+      if (begun && i <= from) {
+        const endA = i === from ? base : a[i+1], endB = i === from ? tip : b[i+1];
+        const grad = ctx.createLinearGradient(...a[i],...b[i]);
+        grad.addColorStop(0,accent+'0c'); grad.addColorStop(1,accent+'76');
+        line([a[i],b[i],endB,endA],grad,1,true);
       }
-      return;
     }
-    const sprite = sprites[move];
-    if (!sprite || !sprite.image.complete || !sprite.image.naturalWidth) return;
-    // The final light frame directly precedes the first heavy frame at the decision.
-    const clipProgress = Math.min(1, progress / (move === 'light' ? .82 : .94));
-    const index = Math.min(sprite.count - 1, Math.floor(clipProgress * sprite.count));
-    const mixIn = blending ? Math.min(1, progress / .065) : 1;
-    const toRest = progress > .82 ? Math.max(0, Math.min(1, (progress - .82) / .18)) : 0;
-    const key = [index, mixIn.toFixed(2), toRest.toFixed(2)].join('/');
-    if (key === lastFrame) return;
-    lastFrame = key;
-    context.globalAlpha = 1;
-    context.drawImage(sprite.image, (index % 5) * width, Math.floor(index / 5) * height,
-      width, height, 0, 0, width, height);
-    if (mixIn < 1) {
-      context.globalAlpha = 1 - mixIn;
-      context.drawImage(priorImage, 0, 0);
-    }
-    if (toRest > 0 && poster.complete && poster.naturalWidth) {
-      context.globalAlpha = toRest * toRest * (3 - 2 * toRest);
-      context.drawImage(poster, 0, 0, width, height);
-    }
-    context.globalAlpha = 1;
-    screen.classList.add('is-painted');
-    painted = true;
+    line(a,accent+'66');
+    line(b,accent+'82',1.5);
+    if (begun) line(done,accent,3);
+    b.forEach((p,i) => {
+      line([a[i],p],accent+'4d');
+      circle(p,2.8,samples[i][0] <= position ? '#fff2d3' : accent+'a6');
+    });
+    // A schematic bat between the recorded endpoints, in the same projection.
+    const handle = point(base,tip,.33);
+    ctx.globalAlpha = begun ? 1 : .55;
+    ctx.shadowBlur = 14; ctx.shadowColor = accent;
+    line([base,tip], '#281d21', 7);
+    line([base,tip], '#ffe2bf', 3.5);
+    line([handle,tip], accent, 8);
+    line([handle,tip], '#fff0de', 3);
+    circle(base,4,'#fff0de'); circle(tip,5,'#fffcef');
+    ctx.shadowBlur = 0; ctx.globalAlpha = 1;
   }
-  // Detached images in a template do not load until explicitly instantiated.
-  for (const ref of frameSet.querySelectorAll('img')) {
+  let lastSection = '', lastPosition = '';
+  return (section,t) => {
+    const key = section === 'idle' ? 'L_1' : section;
+    const windows = traces[key];
+    const time = comboNodes[key].start + t;
+    const position = section === 'idle' || reduced.matches ? windows.at(-1).at(-1)[0] : time;
+    if (section !== lastSection) {
+      sectionLabel.textContent = key;
+      screen.setAttribute('aria-label', key + ' 배트 궤적 · 몽타주 기준 ' +
+        windows.map(rows => rows[0][0].toFixed(3) + '초부터 ' + rows.at(-1)[0].toFixed(3) + '초까지').join(', '));
+    }
+    const stamp = section === 'idle' ? '0.718–0.984 s' : time.toFixed(3) + ' s';
+    if (stamp !== clock.textContent) clock.textContent = stamp;
+    const signature = windows.map(w => position < w[0][0] ? -1 : Math.min(position,w.at(-1)[0]).toFixed(4)).join('/');
+    if (section === lastSection && signature === lastPosition) return;
+    lastSection = section; lastPosition = signature;
+    grid();
+    const accent = key.includes('R') ? '#ff825f' : '#ffd19c';
+    windows.forEach((w,i) => {
+      if (i && position < w[0][0]) return;
+      drawWindow(w,position,accent);
+    });
+  };
+}
+
+// These frames document a separate two-attack data edit, never the default route.
+function mountBranchMovie() {
+  const screen = document.getElementById('combo-movie');
+  const button = document.getElementById('movie-play');
+  const frames = document.getElementById('combo-frames').content;
+  const ctx = screen.getContext('2d');
+  if (!ctx) { button.hidden = true; return; }
+  const sheets = Array.from(frames.querySelectorAll('img'), ref => {
     const image = new Image();
-    sprites[ref.dataset.move] = { image, count: Number(ref.dataset.count) };
-    image.onload = () => draw(...latest);
     image.src = ref.getAttribute('src');
+    return { image, count:Number(ref.dataset.count) };
+  });
+  let frame = 0, started = 0, request = 0;
+  const total = sheets.reduce((sum,sheet) => sum+sheet.count,0);
+  function stop() {
+    request++;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    ctx.clearRect(0,0,640,356);
+    button.textContent = '녹화 재생';
   }
-  poster.addEventListener('load', () => draw(...latest), {once:true});
-  return draw;
+  function draw(now) {
+    let n = Math.max(0, Math.floor((now - started) / 55));
+    if (n >= total) { stop(); return; }
+    for (const sheet of sheets) {
+      if (n < sheet.count) {
+        ctx.drawImage(sheet.image,(n%5)*640,Math.floor(n/5)*356,640,356,0,0,640,356);
+        break;
+      }
+      n -= sheet.count;
+    }
+    frame = requestAnimationFrame(draw);
+  }
+  button.addEventListener('click', async () => {
+    if (frame) { stop(); return; }
+    const token = ++request;
+    button.textContent = '불러오는 중';
+    try {
+      await Promise.all(sheets.map(s => s.image.decode()));
+      if (token !== request) return;
+      button.textContent = '녹화 중지';
+      started = performance.now();
+      draw(started);
+    } catch {
+      if (token === request) button.textContent = '다시 불러오기';
+    }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+  window.addEventListener('pagehide',stop);
 }
 
 function mountCaptures() {
@@ -1087,7 +1271,17 @@ function mountRuntimeComparison(samples) {
 }
 
 const batTraceSamples=[[0.717849,-50.523092,-39.316538,125.301231,-17.129535,-163.582782,143.815304],[0.751135,-81.803079,-12.358334,98.301261,-145.964025,-125.38477,95.403362],[0.784421,-86.955018,39.808488,82.909011,-212.960248,8.03267,86.511723],[0.817706,-58.186931,90.561255,83.01358,-172.003122,152.879694,90.905784],[0.850992,-22.342308,111.366382,87.047127,-96.979541,217.753419,90.376062],[0.884278,-1.553133,115.010161,87.770324,-52.30136,234.673977,90.048145],[0.917564,11.958667,113.863974,88.577477,-21.764191,239.3486,92.624372],[0.95085,29.843707,106.857539,89.359124,25.39301,236.65048,95.188673],[0.984136,52.405723,89.871782,90.384304,90.339656,214.031135,97.127593]];
-mountCombo(makeMotionRenderer());
+const comboTraces = {
+  L_1: [batTraceSamples],
+  LL_2: [[[2.315354,-18.043612,-0.39166,171.594837,-10.234201,-126.111972,203.741631],[2.343813,-31.564033,20.16307,164.967545,-91.447127,-80.339129,221.653724],[2.372272,-33.164565,59.178761,152.568587,-138.542091,50.610665,228.213577],[2.400731,-13.571831,92.341935,121.596653,-90.600935,177.403563,182.678865],[2.429189,6.090507,95.199659,94.64088,-37.402653,208.131637,142.124703],[2.457648,26.771541,84.960692,77.985302,15.495816,210.644641,109.232747],[2.486107,47.571176,63.198992,67.796627,78.145346,189.286653,75.98943]]],
+  LLL_3: [[[4.778323,43.66246,54.778157,156.304648,132.588076,8.688785,239.178074],[4.807393,19.978179,98.145449,132.394277,110.564047,174.194355,186.345778],[4.836463,-22.339336,106.063554,103.119293,-3.225672,234.65075,103.090028],[4.865534,-52.793245,90.104116,84.963041,-87.134556,212.528701,57.891002],[4.894604,-70.847861,68.368821,74.293655,-134.62654,176.448757,40.367155]]],
+  LLLL_4: [[[6.418592,-62.736721,3.728853,137.034179,-127.936031,-91.132396,197.452665],[6.447981,-67.560927,35.235868,128.225141,-189.787238,-2.664673,151.122258],[6.477371,-48.3482,69.068206,130.995287,-172.29829,102.689248,151.144745],[6.506761,-17.770966,92.87916,134.919886,-111.733725,180.177108,156.134693],[6.53615,14.179899,103.053901,136.937889,-32.171589,223.137183,155.146261],[6.56554,44.1982,96.262813,133.68213,60.663773,225.124973,138.522452],[6.59493,67.876797,73.801885,128.275755,140.594122,181.336428,121.310642],[6.624319,81.341989,47.548734,126.054124,185.218735,125.658685,123.146013]]],
+  LLR_3: [[[9.278403,11.340797,40.476523,187.421342,22.733503,-49.09326,280.9492],[9.308788,13.476945,65.421775,177.470203,33.090258,34.856221,302.294339],[9.339173,13.352773,86.223509,155.517762,34.944171,119.895028,279.211094],[9.369558,10.040652,97.111746,124.874657,25.042667,182.187493,222.019172],[9.399943,6.952145,96.432369,102.307217,17.350344,204.970085,173.098754],[9.430328,4.331711,91.062582,85.314519,11.786181,211.133795,134.582507],[9.460713,3.938876,84.344817,77.213222,12.435056,207.490771,117.991755],[9.491098,4.567425,78.103883,72.40329,14.671994,202.593662,108.461475]]],
+  LLLR_4: [[[11.336161,-12.493,8.19081,175.072791,-29.439293,-105.109365,113.624492],[11.366579,-14.143487,15.90655,179.604473,-25.701065,-112.631906,163.974768],[11.396997,-17.532095,26.81695,178.534599,-20.282202,-97.450186,216.614987],[11.427415,-22.329573,42.878719,169.701638,-17.767498,-49.349617,261.2064],[11.457833,-25.336764,65.858416,152.285893,-18.160683,36.910473,278.818578],[11.488252,-23.779682,91.40625,125.274286,-19.988485,141.571572,245.14533],[11.518669,-22.46131,101.740199,94.661549,-23.101538,197.443428,182.641559],[11.549088,-23.533995,99.804313,67.189858,-28.400799,213.24182,130.500568],[11.579506,-19.957682,91.129597,43.146537,-20.221192,215.769742,80.089261]]],
+  LLLLR_5: [[[12.970345,-10.111631,60.28175,164.817435,-83.962423,14.590689,261.556193],[13.002371,-0.279933,75.546275,142.610425,-94.787882,108.129091,225.716427],[13.034395,29.014644,80.058801,117.86122,-12.63927,194.486237,163.372904],[13.066421,64.192616,56.58998,94.96302,124.258143,171.87852,94.135393],[13.098445,76.013806,20.986987,83.82435,189.797414,81.528398,66.852956],[13.13047,69.598884,-14.123714,92.22729,195.079856,-36.486346,117.809282]],[[13.83858,-55.887196,37.43552,166.133417,-151.918822,-29.138428,223.105658],[13.870097,-37.716955,79.914042,150.700689,-144.385827,100.932333,221.97469],[13.901613,-4.391754,98.746145,129.50052,-75.355586,187.719574,192.332547],[13.93313,28.432733,92.958966,102.719256,14.74628,218.25075,134.572826],[13.964647,54.587214,67.562036,80.022598,102.44748,188.171387,72.099249],[13.996164,72.27031,34.604038,70.680694,171.912227,111.204801,37.457036],[14.02768,79.984212,2.777566,73.370564,204.786826,12.070718,38.186124],[14.059197,79.56798,-19.884805,84.143573,200.441343,-65.189456,68.744913]]]
+};
+mountCombo(makeMotionRenderer(comboTraces));
+mountBranchMovie();
 const pauseBake = mountBakeDiagram(batTraceSamples);
 const pauseRuntime = mountRuntimeComparison(batTraceSamples);
 const tablist = $('#trace-tabs');
